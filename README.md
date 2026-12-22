@@ -29,6 +29,10 @@ No build step or package installation is required.
 
 Use a current browser with JavaScript, Canvas, and `localStorage` support. The laboratories export JSON locally and do not require a server API.
 
+## Mobile usability
+
+The portal and laboratories include touch-oriented 44px targets, expanded range-slider interaction areas, and safe-area-aware spacing for mobile browsers and Telegram WebViews. Witches Three station navigation remains visible across narrow screens, with separate controls for Laura, Heather, Mara, and the coven.
+
 ## GitHub Pages deployment
 
 After the repository is approved and initialized by the project owner:
