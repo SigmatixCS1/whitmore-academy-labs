@@ -1,0 +1,40 @@
+# Secrets and environment configuration
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+secrets.*
+credentials.*
+auth.json
+service-account*.json
+
+# Local tooling and dependency output
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary output
+*.log
+*.tmp
+*.bak
+*.swp
+*~
