@@ -15,7 +15,17 @@ button,input,select{font:inherit}button,select{color:var(--text);background:#222
 @media(pointer:coarse){button,select{min-height:44px}input[type=range]{height:44px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="laboratory-navigation.css">
 </head><body><main class="shell">
+<nav class="lab-navigation" aria-label="Laboratory navigation">
+<a class="lab-navigation__back" href="index.html">← Back to Laboratory Portal</a>
+<label class="lab-navigation__selector"><span>Laboratory</span><select data-laboratory-selector aria-label="Choose a laboratory">
+<option value="Whitmore_Anomalous_Composition_Rev03.html">Anomalous Composition</option>
+<option value="Whitmore_Arcane_Composition_Lab_Rev02.html" selected aria-current="page">Arcane Composition Lab · Current</option>
+<option value="Whitmore_Threshold_Lab_Revision_04.html">Threshold Construction Lab</option>
+<option value="Whitmore_Witches_Three_Laboratory.html">The Witches Three</option>
+</select></label>
+</nav>
 <header class="mast"><div class="crest" aria-hidden="true">WA</div><div><div class="eyebrow">Whitmore Academy · Applied Sciences</div><h1>Arcane Composition Lab</h1><p>Experimental apparatus — Revision 02</p></div><div class="rev">REV. 02</div></header>
 <section class="grid">
 <aside class="panel controls" aria-label="Experiment controls">
@@ -164,4 +174,4 @@ function draw(now){
  ctx.restore();ctx.globalAlpha=1;ctx.shadowBlur=0;requestAnimationFrame(draw)
 }
 update();renderLog();requestAnimationFrame(draw);
-</script></body></html>
+</script><script src="https://telegram.org/js/telegram-web-app.js" defer></script><script src="laboratory-navigation.js" defer></script></body></html>

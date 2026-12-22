@@ -9,7 +9,17 @@
 @media(pointer:coarse){button,select{min-height:44px}input[type=range]{height:44px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="laboratory-navigation.css">
 </head><body><main>
+<nav class="lab-navigation" aria-label="Laboratory navigation">
+<a class="lab-navigation__back" href="index.html">← Back to Laboratory Portal</a>
+<label class="lab-navigation__selector"><span>Laboratory</span><select data-laboratory-selector aria-label="Choose a laboratory">
+<option value="Whitmore_Anomalous_Composition_Rev03.html">Anomalous Composition</option>
+<option value="Whitmore_Arcane_Composition_Lab_Rev02.html">Arcane Composition Lab</option>
+<option value="Whitmore_Threshold_Lab_Revision_04.html">Threshold Construction Lab</option>
+<option value="Whitmore_Witches_Three_Laboratory.html" selected aria-current="page">The Witches Three · Current</option>
+</select></label>
+</nav>
 <header><div class="crest" aria-hidden="true">Ⅲ</div><div><div class="eyebrow">Whitmore Academy · Applied Arcane Sciences</div><h1>The Witches Three</h1><p>Arcane symbiosis laboratory</p></div></header>
 <nav aria-label="Laboratory stations"><a href="#coven" data-view="coven">Coven laboratory</a><a href="#laura" data-view="laura">Laura</a><a href="#heather" data-view="heather">Heather</a><a href="#mara" data-view="mara">Mara</a></nav>
 <section class="hero"><div class="hero-img" role="img" aria-label="The Witches Three coven dossier"></div><div class="hero-copy"><div class="eyebrow" id="heroTag"></div><h2 id="heroTitle"></h2><p id="heroDesc"></p></div></section>
@@ -132,4 +142,6 @@ ctx.globalAlpha=1;requestAnimationFrame(draw);
 }
 setState(defaults);switchMode(location.hash.slice(1)||document.documentElement.dataset.start);renderLog();resize();requestAnimationFrame(draw);
 </script>
+<script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+<script src="laboratory-navigation.js" defer></script>
 </body></html>

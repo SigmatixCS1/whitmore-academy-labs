@@ -1,6 +1,10 @@
 # Reverse Mirror — Whitmore Academy Laboratories
 
-A static, dependency-free collection of four fictional Whitmore Academy interactive laboratory applications. The repository is designed for direct browser use and future Telegram Mini App integration.
+A static collection of four fictional Whitmore Academy interactive laboratory applications. No build step or framework is required; the official Telegram Web App SDK is used only for its optional native BackButton integration.
+
+## Platform release 0.1.1
+
+All four laboratories now provide a portal return link and a direct laboratory selector, with the current laboratory identified in the selector. Navigation stays in the current window and works independently of Telegram. In Telegram, the official Web App SDK BackButton also returns to the portal and is hidden on the portal itself. Individual laboratory revision numbers are unchanged.
 
 ## Laboratories
 
@@ -49,12 +53,10 @@ All laboratory links use relative paths, so the project works from a GitHub Page
 
 ## Telegram Mini App preparation
 
-The laboratory files are static and require no external JavaScript or CSS packages. A future integration can:
+The laboratory files remain static and use no external frameworks or backend services. Their optional native BackButton integration loads Telegram's official Web App SDK:
 
-- Add a Telegram Web App SDK script after obtaining the official SDK;
-- Initialize the SDK only in a Telegram context;
-- Preserve existing direct-browser behavior when the SDK is absent;
-- Serve all assets from the same HTTPS origin;
+- Navigation remains available in ordinary browsers if the Telegram SDK is absent.
+- Serve the project over HTTPS for Telegram WebView integration.
 - Use the existing `manifest.json` registry for launch configuration.
 
 Do not place Telegram bot tokens or private API credentials in browser-side code.
