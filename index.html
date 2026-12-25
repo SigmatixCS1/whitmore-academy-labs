@@ -86,7 +86,14 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
-      margin-top: 28px;
+      margin-top: 16px;
+    }
+    .category-title {
+      margin: 34px 0 0;
+      color: var(--gold);
+      font: 12px/1.4 system-ui, sans-serif;
+      letter-spacing: .18em;
+      text-transform: uppercase;
     }
     .lab {
       position: relative;
@@ -170,21 +177,22 @@
       <div class="seal" aria-hidden="true">WA</div>
       <div class="eyebrow">Whitmore Academy · Reliqua Annex</div>
       <h1>Laboratory Portal</h1>
-      <p>Experimental apparatus for the study of composition, spatial thresholds, and coven symbiosis.</p>
+      <p>Experimental apparatus for the study of composition, spatial thresholds, coven symbiosis, and arcane resonance.</p>
     </header>
 
-    <nav class="laboratories" aria-label="Whitmore Academy laboratories">
-      <a class="lab" href="Whitmore_Anomalous_Composition_Rev03.html">
-        <span class="index">LABORATORY 01</span>
-        <h2>Anomalous Composition</h2>
-        <p>Study restricted phenomena, containment geometry, anomaly risk, and theoretical confidence.</p>
-        <span class="revision">Revision 03</span>
-      </a>
+    <h2 class="category-title">Academic Laboratories</h2>
+    <nav class="laboratories" aria-label="Academic laboratories">
       <a class="lab" href="Whitmore_Arcane_Composition_Lab_Rev02.html">
-        <span class="index">LABORATORY 02</span>
+        <span class="index">LABORATORY 01</span>
         <h2>Arcane Composition</h2>
         <p>Combine elemental aspects with architectural vessels and assess structural stability.</p>
         <span class="revision">Revision 02</span>
+      </a>
+      <a class="lab" href="Whitmore_Anomalous_Composition_Rev03.html">
+        <span class="index">LABORATORY 02</span>
+        <h2>Anomalous Composition</h2>
+        <p>Study restricted phenomena, containment geometry, anomaly risk, and theoretical confidence.</p>
+        <span class="revision">Revision 03</span>
       </a>
       <a class="lab" href="Whitmore_Threshold_Lab_Revision_04.html">
         <span class="index">LABORATORY 03</span>
@@ -200,9 +208,25 @@
       </a>
     </nav>
 
+    <h2 class="category-title">Arcane Instruments</h2>
+    <nav class="laboratories" aria-label="Arcane instruments">
+      <a class="lab" href="Reliqua_The_Composer_Rev04.html">
+        <span class="index">INSTRUMENT 01</span>
+        <h2>The Composer — Chromatic Resonance</h2>
+        <p>Rotate three resonant rings and release chromatic manifestations from the central core.</p>
+        <span class="revision">Revision 004</span>
+      </a>
+      <a class="lab" href="Reliqua_The_Composer_Harmonic_Palettes_Rev05.html">
+        <span class="index">INSTRUMENT 02</span>
+        <h2>The Composer — Harmonic Palettes</h2>
+        <p>Explore six harmonic palettes through resonant rings and musical manifestations.</p>
+        <span class="revision">Revision 005</span>
+      </a>
+    </nav>
+
     <footer>Whitmore Academy · Interactive laboratory archive</footer>
   </main>
-  <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
   <script src="laboratory-navigation.js" defer></script>
 </body>
 </html>

@@ -2,11 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "Whitmore Academy Laboratories",
   "project": "Reverse Mirror",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "portal": "index.html",
   "applications": [
     {
       "id": "anomalous-composition",
+      "category": "Academic Laboratories",
       "title": "Anomalous Composition",
       "description": "Restricted-phenomenon composition apparatus for evaluating containment, anomaly risk, and theoretical confidence.",
       "revision": "03",
@@ -15,6 +16,7 @@
     },
     {
       "id": "arcane-composition",
+      "category": "Academic Laboratories",
       "title": "Arcane Composition Lab",
       "description": "Elemental composition apparatus for modeling vessel architecture, structural stability, and control demand.",
       "revision": "02",
@@ -23,6 +25,7 @@
     },
     {
       "id": "threshold-construction",
+      "category": "Academic Laboratories",
       "title": "Threshold Construction Lab",
       "description": "Spatial-threshold apparatus for configuring destinations, anchors, aperture size, and arcane intensity.",
       "revision": "04",
@@ -31,11 +34,30 @@
     },
     {
       "id": "witches-three",
+      "category": "Academic Laboratories",
       "title": "The Witches Three",
       "description": "Coven-symbiosis apparatus for modeling the Laura, Heather, and Mara arcane channels.",
       "revision": null,
       "revisionLabel": "Prototype apparatus",
       "path": "Whitmore_Witches_Three_Laboratory.html"
+    },
+    {
+      "id": "composer-chromatic-resonance",
+      "category": "Arcane Instruments",
+      "title": "The Composer — Chromatic Resonance",
+      "description": "A three-ring chromatic instrument with a central resonance core and particle manifestations.",
+      "revision": "004",
+      "revisionLabel": "Revision 004",
+      "path": "Reliqua_The_Composer_Rev04.html"
+    },
+    {
+      "id": "composer-harmonic-palettes",
+      "category": "Arcane Instruments",
+      "title": "The Composer — Harmonic Palettes",
+      "description": "A three-ring instrument with six selectable harmonic palettes and musical manifestations.",
+      "revision": "005",
+      "revisionLabel": "Revision 005",
+      "path": "Reliqua_The_Composer_Harmonic_Palettes_Rev05.html"
     }
   ]
 }

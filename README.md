@@ -1,12 +1,12 @@
 # Reverse Mirror — Whitmore Academy Laboratories
 
-A static collection of four fictional Whitmore Academy interactive laboratory applications. No build step or framework is required; the official Telegram Web App SDK is used only for its optional native BackButton integration.
+A static collection of six fictional Whitmore Academy laboratories and arcane instruments. No build step or framework is required; the official Telegram Web App SDK is used only for its optional native BackButton integration.
 
-## Platform release 0.1.1
+## Platform release 0.2.0
 
-All four laboratories now provide a portal return link and a direct laboratory selector, with the current laboratory identified in the selector. Navigation stays in the current window and works independently of Telegram. In Telegram, the official Web App SDK BackButton also returns to the portal and is hidden on the portal itself. Individual laboratory revision numbers are unchanged.
+All six applications provide a portal return link and a direct application selector, with the current application identified in the selector. Navigation stays in the current window and works independently of Telegram; loading the optional SDK does not block it. In Telegram, the official Web App SDK BackButton also returns to the portal and is hidden on the portal itself. Individual application revision numbers are unchanged.
 
-## Laboratories
+## Academic Laboratories
 
 | Laboratory | Revision | File |
 |---|---|---|
@@ -15,6 +15,15 @@ All four laboratories now provide a portal return link and a direct laboratory s
 | Threshold Construction Lab | 04 | `Whitmore_Threshold_Lab_Revision_04.html` |
 | The Witches Three | Prototype | `Whitmore_Witches_Three_Laboratory.html` |
 
+## Arcane Instruments
+
+| Instrument | Revision | File |
+|---|---|---|
+| The Composer — Chromatic Resonance | 004 | `Reliqua_The_Composer_Rev04.html` |
+| The Composer — Harmonic Palettes | 005 | `Reliqua_The_Composer_Harmonic_Palettes_Rev05.html` |
+
+Both Composer instruments retain their supplied scales, palettes, audio synthesis, ring and core interactions, and visual effects. Platform integration adds the shared navigation and Telegram SDK, viewport safe-area spacing, 44px button targets, and canvas overscroll containment. Animation and audio are paused while an instrument is hidden or being left; active touches and core holds are canceled. Animation and previously enabled audio resume when the instrument is visible again.
+
 The central entry point is [`index.html`](index.html). [`manifest.json`](manifest.json) provides a machine-readable application registry.
 
 ## Local testing
@@ -22,7 +31,7 @@ The central entry point is [`index.html`](index.html). [`manifest.json`](manifes
 No build step or package installation is required.
 
 1. Open `index.html` directly in a modern browser.
-2. Confirm that all four laboratory cards open their respective HTML files.
+2. Confirm that all six application cards open their respective HTML files.
 3. Optionally serve the folder over HTTP to test the same relative-URL behavior used by GitHub Pages:
 
    ```powershell
@@ -31,7 +40,7 @@ No build step or package installation is required.
 
    Then visit `http://localhost:8000/`.
 
-Use a current browser with JavaScript, Canvas, and `localStorage` support. The laboratories export JSON locally and do not require a server API.
+Use a current browser with JavaScript, Canvas, Pointer Events, Web Audio, and `localStorage` support. Enable instrument audio using its sound button; multiple simultaneous ring interactions require a multitouch-capable device. The laboratories export JSON locally and do not require a server API.
 
 ## Mobile usability
 

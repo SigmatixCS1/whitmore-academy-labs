@@ -1,3 +1,8 @@
+.lab-navigation,
+.lab-navigation * {
+  box-sizing: border-box;
+}
+
 .lab-navigation {
   display: flex;
   flex-wrap: wrap;
