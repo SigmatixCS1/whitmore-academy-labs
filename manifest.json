@@ -54,9 +54,9 @@
       "id": "composer-harmonic-palettes",
       "category": "Arcane Instruments",
       "title": "The Composer — Harmonic Palettes",
-      "description": "A three-ring instrument with six selectable harmonic palettes and musical manifestations.",
-      "revision": "005",
-      "revisionLabel": "Revision 005",
+      "description": "A three-ring instrument with six harmonic palettes, strum, chime, pulse, and musical manifestations.",
+      "revision": "006",
+      "revisionLabel": "Revision 006",
       "path": "Reliqua_The_Composer_Harmonic_Palettes_Rev05.html"
     }
   ]

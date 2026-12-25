@@ -3,6 +3,11 @@
 const laboratorySelector = document.querySelector('[data-laboratory-selector]');
 
 if (laboratorySelector) {
+  const harmonicOption = laboratorySelector.querySelector('option[value="Reliqua_The_Composer_Harmonic_Palettes_Rev05.html"]');
+  if (harmonicOption) {
+    harmonicOption.textContent = harmonicOption.textContent.replace('Rev 005', 'Rev 006');
+  }
+
   laboratorySelector.addEventListener('change', () => {
     if (laboratorySelector.value) {
       window.location.assign(laboratorySelector.value);
