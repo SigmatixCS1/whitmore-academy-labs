@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "Whitmore Academy Laboratories",
   "project": "Reverse Mirror",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "portal": "index.html",
   "applications": [
     {
@@ -60,13 +60,13 @@
       "path": "Reliqua_The_Composer_Harmonic_Palettes_Rev05.html"
     },
     {
-      "id": "composer-expanded-harmonics",
+      "id": "composer-harmonic-worlds",
       "category": "Arcane Instruments",
-      "title": "The Composer — Expanded Harmonics",
-      "description": "An expressive three-ring musical instrument with six distinct modal palettes, instant tap-to-jump note selection, live hold-and-glide articulation, sustained resonance, harmonic convergence, and audiovisual manifestation.",
-      "revision": "009",
-      "revisionLabel": "Revision 009",
-      "path": "Reliqua_The_Composer_Expanded_Harmonics_Rev09.html"
+      "title": "The Composer — Harmonic Worlds",
+      "description": "The main three-ring harmonic instrument featuring six distinct musical worlds, living audiovisual environments, procedural ambient sound beds, instant tap-to-jump play, portamento hold-and-glide, A/B crossfading reverb, priority voice-stealing, and bespoke manifestation sculptures.",
+      "revision": "010",
+      "revisionLabel": "Revision 010",
+      "path": "Reliqua_The_Composer_Harmonic_Worlds_Rev10.html"
     }
   ]
 }

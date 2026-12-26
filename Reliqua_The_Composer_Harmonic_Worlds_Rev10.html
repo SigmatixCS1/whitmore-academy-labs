@@ -1,0 +1,2386 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a12">
+  <title>Reliqua — The Composer | Harmonic Worlds Rev 010</title>
+  <link rel="stylesheet" href="laboratory-navigation.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070a12;
+      --bg-glow: rgba(98, 178, 255, 0.16);
+      --gold: #e4d2ad;
+      --text: #e6ecf7;
+      --muted: #8c9bb8;
+      --accent-rgb: 120, 198, 255;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    #world-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      z-index: 0;
+    }
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 580px;
+      margin: 0 auto;
+      padding:
+        max(14px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(18px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .brand { min-width: 0; }
+    .title {
+      font-size: 15px;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      line-height: 1.2;
+    }
+    .subtitle {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      margin-top: 4px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    button {
+      cursor: pointer;
+      font: inherit;
+      touch-action: manipulation;
+      min-height: 44px;
+      color: var(--text);
+      transition: border-color 0.22s ease, background-color 0.22s ease, transform 0.12s ease, box-shadow 0.25s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:focus-visible,
+    canvas:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+    .chip-btn {
+      background: rgba(16, 22, 36, 0.72);
+      border: 1px solid rgba(152, 172, 210, 0.34);
+      border-radius: 10px;
+      color: #f0f5ff;
+      padding: 8px 11px;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    #sound[aria-pressed="true"] {
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(228, 210, 173, 0.2);
+    }
+    #intensity[aria-pressed="false"] {
+      opacity: 0.76;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      margin: 4px 0 10px;
+    }
+    #dial {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 18px;
+      touch-action: none;
+      overscroll-behavior: contain;
+    }
+    #modes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .world-btn {
+      border-radius: 10px;
+      padding: 9px 5px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-align: center;
+      line-height: 1.2;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    body.eco-blur .chip-btn,
+    body.eco-blur .world-btn {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: rgba(14, 19, 32, 0.88);
+    }
+    .world-btn span {
+      display: block;
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      opacity: 0.74;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #readout {
+      text-align: center;
+      margin: 13px 0 5px;
+      min-height: 38px;
+    }
+    #notes {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: #e0e8f8;
+      text-transform: uppercase;
+      min-height: 16px;
+    }
+    #relation {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-top: 4px;
+      min-height: 14px;
+      text-transform: uppercase;
+    }
+    .hint {
+      text-align: center;
+      color: rgba(162, 178, 206, 0.85);
+      font-size: 11px;
+      line-height: 1.45;
+      margin-top: 4px;
+    }
+    .exp-badge {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 9px;
+      letter-spacing: 0.13em;
+      color: rgba(145, 160, 188, 0.68);
+      text-transform: uppercase;
+    }
+    @media (max-width: 400px) {
+      .title { font-size: 13px; letter-spacing: 0.15em; }
+      .chip-btn { padding: 8px 9px; font-size: 11px; }
+      .world-btn { font-size: 11px; padding: 9px 3px; }
+      body.eco-blur .chip-btn,
+    body.eco-blur .world-btn {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: rgba(14, 19, 32, 0.88);
+    }
+    .world-btn span { font-size: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="world-bg" aria-hidden="true"></canvas>
+
+  <main>
+    <nav class="lab-navigation" aria-label="Laboratory navigation">
+      <a class="lab-navigation__back" href="index.html">← Back to Laboratory Portal</a>
+      <label class="lab-navigation__selector">
+        <span>Laboratory or instrument</span>
+        <select data-laboratory-selector aria-label="Choose a laboratory or instrument">
+          <option value="Whitmore_Anomalous_Composition_Rev03.html">Anomalous Composition</option>
+          <option value="Whitmore_Arcane_Composition_Lab_Rev02.html">Arcane Composition Lab</option>
+          <option value="Whitmore_Threshold_Lab_Revision_04.html">Threshold Construction Lab</option>
+          <option value="Whitmore_Witches_Three_Laboratory.html">The Witches Three</option>
+          <option value="Reliqua_The_Composer_Rev04.html">The Composer — Chromatic Resonance · Rev 004</option>
+          <option value="Reliqua_The_Composer_Harmonic_Palettes_Rev05.html">The Composer — Harmonic Palettes · Rev 008</option>
+          <option value="Reliqua_The_Composer_Harmonic_Worlds_Rev10.html" selected aria-current="page">Current · The Composer — Harmonic Worlds · Rev 010</option>
+        </select>
+      </label>
+    </nav>
+    <header>
+      <div class="brand">
+        <div class="title">HARMONIC WORLDS</div>
+        <div class="subtitle" id="world-subtitle">The Astral Expanse · Revision 010</div>
+      </div>
+      <div class="header-actions">
+        <button id="intensity" class="chip-btn" type="button" aria-pressed="true" aria-label="Toggle vivid environment visuals" title="Toggle environment intensity (V)">Vivid</button>
+        <button id="sound" class="chip-btn" type="button" aria-pressed="false">♫ Enable sound</button>
+      </div>
+    </header>
+
+    <div class="stage">
+      <canvas
+        id="dial"
+        tabindex="0"
+        role="application"
+        aria-label="Three concentric rotating musical rings with ten playable pitch positions each surrounding a central Resonance Core. Tap any ring point to jump and play, hold and slide to glide, hold or tap white core to converge and manifest. Keyboard: 1/2/3 play rings, Q/E A/D Z/C tune rings, Space manifests, Left/Right switch worlds, M mutes, V toggles environment intensity."
+      ></canvas>
+    </div>
+
+    <div id="modes" role="group" aria-label="Harmonic worlds"></div>
+
+    <div id="readout" aria-live="polite">
+      <div id="notes"></div>
+      <div id="relation"></div>
+    </div>
+
+    <div class="hint">
+      Tap any ring point to jump &amp; play · Hold &amp; slide to glide · Hold white core to manifest
+    </div>
+    <div class="exp-badge">Whitmore Academy · Reliqua Annex · Main Harmonic Instrument</div>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const TAU = Math.PI * 2;
+    const VIRTUAL = 340;
+    const CENTER = 170;
+    const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+    const RING_NAMES = ['ASPECT', 'ARCHITECTURE', 'MODULATION'];
+    const RING_RADII = [132, 96, 60];
+    const STEP_COUNT = 10;
+    const STEP_ANGLE = TAU / STEP_COUNT;
+
+    // ------------------------------------------------------------------
+    // 1. EventBridge — normalized pub/sub for UI & future Resonance Chamber
+    // ------------------------------------------------------------------
+    class EventBridge {
+      constructor() {
+        this.listeners = new Map();
+      }
+      on(event, fn) {
+        if (!this.listeners.has(event)) this.listeners.set(event, new Set());
+        this.listeners.get(event).add(fn);
+        return () => this.listeners.get(event)?.delete(fn);
+      }
+      emit(event, payload) {
+        const set = this.listeners.get(event);
+        if (!set) return;
+        for (const fn of set) {
+          try {
+            fn(payload);
+          } catch (err) {
+            console.error(`EventBridge listener error for "${event}"`, err);
+          }
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 2. HarmonicWorlds — unified data-driven world specifications
+    //    Adding a 7th world only requires adding an entry here + env drawer.
+    // ------------------------------------------------------------------
+    const HarmonicWorlds = [
+      {
+        id: 'celestial',
+        name: 'Celestial',
+        worldTitle: 'The Astral Expanse',
+        tag: 'Astral Expanse',
+        modeLabel: 'Lydian',
+        scale: [0, 2, 6, 7, 11], // C D F# G B
+        root: 261.63, // C4
+        octaveShift: [-1, 0, 0],
+        hues: [192, 230, 286],
+        bgBase: '#050814',
+        bgAccent: 'rgba(84, 168, 255, 0.22)',
+        reverb: { seconds: 3.1, decay: 2.25, toneHz: 6400, wet: 0.44 },
+        timbre: {
+          strum: { wave: 'triangle', partials: [1, 2, 3.01], amps: [0.056, 0.017, 0.008], dur: 1.48, attack: 0.015, cutoff: 4900, q: 0.9, gap: 0.074, detune: 3 },
+          chime: { wave: 'sine', partials: [1, 2, 3.01, 4.02], amps: [0.088, 0.028, 0.013, 0.006], dur: 2.45, attack: 0.011, cutoff: 6000, q: 1.15 },
+          harp:  { wave: 'sine', partials: [1, 2, 3, 4], amps: [0.068, 0.025, 0.012, 0.006], dur: 1.32, attack: 0.007, cutoff: 5500, q: 1.0 },
+          drone: { wave: 'sine', cutoff: 1450 },
+        },
+        rhythm: { harpHold: 270, harpStep: 170, strumHold: 360, strumStep: 700, chimeHold: 310, chimeStep: 800, glideMs: 22 },
+        ambient: { type: 'highpass', freq: 2400, q: 0.7, toneRatio: 1.5, noiseGain: 0.014, toneGain: 0.011, lfoHz: 0.09 },
+        env: { type: 'astral', density: 42, speed: 0.28 },
+        manifest: 'supernova',
+        particle: { mode: 'stardust', drag: 0.42, lift: -9, spin: 0.24 },
+      },
+      {
+        id: 'dreamscape',
+        name: 'Dreamscape',
+        worldTitle: 'The Reverie',
+        tag: 'The Reverie',
+        modeLabel: 'Aeolian',
+        scale: [0, 2, 3, 7, 10], // A B C E G
+        root: 220.00, // A3
+        octaveShift: [-1, 0, 0],
+        hues: [264, 304, 206],
+        bgBase: '#090613',
+        bgAccent: 'rgba(164, 104, 238, 0.22)',
+        reverb: { seconds: 3.9, decay: 2.75, toneHz: 2500, wet: 0.54 },
+        timbre: {
+          strum: { wave: 'sine', partials: [1, 1.5, 2], amps: [0.062, 0.016, 0.011], dur: 2.0, attack: 0.056, cutoff: 2050, q: 0.7, gap: 0.108, detune: 5 },
+          chime: { wave: 'triangle', partials: [1, 2, 3], amps: [0.072, 0.019, 0.007], dur: 2.75, attack: 0.044, cutoff: 2400, q: 0.8 },
+          harp:  { wave: 'triangle', partials: [1, 2, 3], amps: [0.064, 0.019, 0.008], dur: 1.58, attack: 0.02, cutoff: 2250, q: 0.7 },
+          drone: { wave: 'triangle', cutoff: 760 },
+        },
+        rhythm: { harpHold: 300, harpStep: 218, strumHold: 420, strumStep: 920, chimeHold: 340, chimeStep: 980, glideMs: 42 },
+        ambient: { type: 'bandpass', freq: 420, q: 1.1, toneRatio: 0.5, noiseGain: 0.018, toneGain: 0.016, lfoHz: 0.07 },
+        env: { type: 'reverie', density: 10, speed: 0.18 },
+        manifest: 'veil',
+        particle: { mode: 'mist', drag: 0.92, lift: -4, spin: 0.44 },
+      },
+      {
+        id: 'ember',
+        name: 'Ember',
+        worldTitle: 'The Eternal Forge',
+        tag: 'Eternal Forge',
+        modeLabel: 'Phrygian',
+        scale: [0, 1, 4, 7, 10], // G Ab B D F
+        root: 196.00, // G3
+        octaveShift: [-1, 0, 0],
+        hues: [12, 32, 48],
+        bgBase: '#120705',
+        bgAccent: 'rgba(242, 104, 42, 0.22)',
+        reverb: { seconds: 1.45, decay: 3.1, toneHz: 3300, wet: 0.26 },
+        timbre: {
+          strum: { wave: 'sawtooth', partials: [1, 2], amps: [0.038, 0.012], dur: 0.86, attack: 0.009, cutoff: 1950, q: 2.5, gap: 0.05, detune: 0 },
+          chime: { wave: 'triangle', partials: [1, 2, 3], amps: [0.088, 0.03, 0.012], dur: 1.38, attack: 0.007, cutoff: 2950, q: 1.65 },
+          harp:  { wave: 'triangle', partials: [1, 2, 3, 4], amps: [0.068, 0.03, 0.015, 0.007], dur: 0.9, attack: 0.005, cutoff: 2900, q: 2.1 },
+          drone: { wave: 'sawtooth', cutoff: 580 },
+        },
+        rhythm: { harpHold: 238, harpStep: 130, strumHold: 295, strumStep: 520, chimeHold: 255, chimeStep: 620, glideMs: 9 },
+        ambient: { type: 'lowpass', freq: 220, q: 1.5, toneRatio: 0.5, noiseGain: 0.022, toneGain: 0.012, lfoHz: 0.19 },
+        env: { type: 'forge', density: 44, speed: 0.65 },
+        manifest: 'flare',
+        particle: { mode: 'ember', drag: 0.34, lift: -32, spin: -0.35 },
+      },
+      {
+        id: 'oceanic',
+        name: 'Oceanic',
+        worldTitle: 'The Abyssal Tide',
+        tag: 'Abyssal Tide',
+        modeLabel: 'Dorian',
+        scale: [0, 3, 5, 7, 9], // F Ab Bb C D
+        root: 174.61, // F3
+        octaveShift: [-1, 0, 0],
+        hues: [166, 192, 218],
+        bgBase: '#040d13',
+        bgAccent: 'rgba(42, 194, 202, 0.2)',
+        reverb: { seconds: 3.4, decay: 2.2, toneHz: 3300, wet: 0.48 },
+        timbre: {
+          strum: { wave: 'sine', partials: [1, 2, 2.99], amps: [0.066, 0.02, 0.008], dur: 1.7, attack: 0.036, cutoff: 2750, q: 1.0, gap: 0.09, detune: 2 },
+          chime: { wave: 'sine', partials: [1, 1.5, 2, 3], amps: [0.086, 0.024, 0.021, 0.007], dur: 2.35, attack: 0.028, cutoff: 3100, q: 1.1 },
+          harp:  { wave: 'sine', partials: [1, 2, 3], amps: [0.072, 0.023, 0.009], dur: 1.45, attack: 0.011, cutoff: 3000, q: 0.9 },
+          drone: { wave: 'sine', cutoff: 980 },
+        },
+        rhythm: { harpHold: 280, harpStep: 192, strumHold: 380, strumStep: 830, chimeHold: 320, chimeStep: 890, glideMs: 36 },
+        ambient: { type: 'bandpass', freq: 340, q: 0.65, toneRatio: 0.5, noiseGain: 0.024, toneGain: 0.014, lfoHz: 0.12 },
+        env: { type: 'abyssal', density: 36, speed: 0.34 },
+        manifest: 'vortex',
+        particle: { mode: 'tide', drag: 0.62, lift: 5, spin: 0.85 },
+      },
+      {
+        id: 'enchanted',
+        name: 'Enchanted',
+        worldTitle: 'The Living Glade',
+        tag: 'Living Glade',
+        modeLabel: 'Yo Mode',
+        scale: [0, 2, 5, 7, 9], // Bb C Eb F G
+        root: 233.08, // Bb3
+        octaveShift: [-1, 0, 0],
+        hues: [104, 152, 268],
+        bgBase: '#06100a',
+        bgAccent: 'rgba(116, 208, 128, 0.19)',
+        reverb: { seconds: 1.95, decay: 2.7, toneHz: 4700, wet: 0.35 },
+        timbre: {
+          strum: { wave: 'triangle', partials: [1, 2, 4], amps: [0.058, 0.02, 0.007], dur: 1.15, attack: 0.012, cutoff: 4200, q: 1.1, gap: 0.062, detune: 0 },
+          chime: { wave: 'sine', partials: [1, 2, 2.98], amps: [0.088, 0.034, 0.013], dur: 1.65, attack: 0.006, cutoff: 4500, q: 1.25 },
+          harp:  { wave: 'sine', partials: [1, 2, 3.02, 4], amps: [0.068, 0.028, 0.012, 0.005], dur: 1.0, attack: 0.005, cutoff: 4700, q: 1.1 },
+          drone: { wave: 'triangle', cutoff: 1200 },
+        },
+        rhythm: { harpHold: 255, harpStep: 148, strumHold: 330, strumStep: 620, chimeHold: 280, chimeStep: 710, glideMs: 16 },
+        ambient: { type: 'bandpass', freq: 1150, q: 0.9, toneRatio: 1.0, noiseGain: 0.015, toneGain: 0.01, lfoHz: 0.11 },
+        env: { type: 'glade', density: 30, speed: 0.36 },
+        manifest: 'blossom',
+        particle: { mode: 'firefly', drag: 0.56, lift: -12, spin: 1.15 },
+      },
+      {
+        id: 'lunar',
+        name: 'Lunar',
+        worldTitle: 'The Silent Observatory',
+        tag: 'Observatory',
+        modeLabel: 'Hirajoshi',
+        scale: [0, 2, 3, 7, 8], // D E F A Bb
+        root: 146.83, // D3
+        octaveShift: [-1, 0, 1],
+        hues: [212, 238, 274],
+        bgBase: '#060912',
+        bgAccent: 'rgba(148, 170, 230, 0.2)',
+        reverb: { seconds: 3.0, decay: 2.5, toneHz: 3900, wet: 0.45 },
+        timbre: {
+          strum: { wave: 'sine', partials: [1, 2.76, 4.07], amps: [0.058, 0.015, 0.006], dur: 1.52, attack: 0.014, cutoff: 3800, q: 1.1, gap: 0.095, detune: 0 },
+          chime: { wave: 'sine', partials: [1, 2.76, 5.4], amps: [0.086, 0.026, 0.008], dur: 2.55, attack: 0.006, cutoff: 4650, q: 1.2 },
+          harp:  { wave: 'sine', partials: [1, 2.0, 2.76, 4.0], amps: [0.068, 0.019, 0.011, 0.005], dur: 1.38, attack: 0.006, cutoff: 4050, q: 1.0 },
+          drone: { wave: 'sine', cutoff: 1020 },
+        },
+        rhythm: { harpHold: 300, harpStep: 235, strumHold: 420, strumStep: 940, chimeHold: 340, chimeStep: 1020, glideMs: 18 },
+        ambient: { type: 'bandpass', freq: 1850, q: 1.3, toneRatio: 1.5, noiseGain: 0.012, toneGain: 0.011, lfoHz: 0.06 },
+        env: { type: 'observatory', density: 32, speed: 0.16 },
+        manifest: 'astrolabe',
+        particle: { mode: 'crystal', drag: 0.48, lift: 0, spin: 0.0 },
+      },
+    ];
+
+    // ------------------------------------------------------------------
+    // 3. ComposerCore — tuning, shortest-path jump, inertia & relationships
+    // ------------------------------------------------------------------
+    class ComposerCore {
+      constructor(worlds, bus) {
+        this.worlds = worlds;
+        this.bus = bus;
+        this.mode = 0;
+        this.prevMode = 0;
+        this.worldBlend = 1; // 0 -> 1 visual crossfade on world change
+        this.angles = [0, 0, 0];
+        this.vel = [0, 0, 0];
+        this.lights = [0, 0, 0];
+        this.charge = 0;
+        this.corePointerId = null;
+        this.status = '';
+        this.statusUntil = 0;
+        this.lastNoteLabel = '';
+        this.lastRelationLabel = '';
+      }
+
+      get world() { return this.worlds[this.mode]; }
+      get prevWorld() { return this.worlds[this.prevMode]; }
+
+      indexOf(i) {
+        return ((Math.round(this.angles[i] / STEP_ANGLE) % STEP_COUNT) + STEP_COUNT) % STEP_COUNT;
+      }
+
+      semitoneOffset(i, offset = 0) {
+        const w = this.world;
+        const n = this.indexOf(i) + offset;
+        const wrappedOct = Math.floor(n / 5);
+        const deg = ((n % 5) + 5) % 5;
+        return w.scale[deg] + 12 * wrappedOct + 12 * (w.octaveShift[i] ?? (i - 1));
+      }
+
+      freq(i, offset = 0) {
+        return this.world.root * Math.pow(2, this.semitoneOffset(i, offset) / 12);
+      }
+
+      noteName(i, offset = 0) {
+        const hz = this.freq(i, offset);
+        const midi = Math.round(69 + 12 * Math.log2(hz / 440));
+        const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+        const oct = Math.floor(midi / 12) - 1;
+        return `${name}${oct}`;
+      }
+
+      hue(i) {
+        return (this.world.hues[i] + this.indexOf(i) * 5) % 360;
+      }
+
+      color(i, alpha = 1, light = 70) {
+        return `hsla(${this.hue(i)}, 86%, ${light}%, ${alpha})`;
+      }
+
+      setWorld(index) {
+        const next = ((index % this.worlds.length) + this.worlds.length) % this.worlds.length;
+        if (next === this.mode) return false;
+        this.prevMode = this.mode;
+        this.mode = next;
+        this.worldBlend = 0;
+        this.bus.emit('world:change', {
+          mode: this.mode,
+          prevMode: this.prevMode,
+          world: this.world,
+        });
+        return true;
+      }
+
+      // Compute descriptive pitch-class relationship (NOT a moral/magical validity score)
+      describeRelationship() {
+        const pcs = [0, 1, 2].map((i) => ((this.semitoneOffset(i) % 12) + 12) % 12);
+        const intervals = [];
+        for (let a = 0; a < 3; a++) {
+          for (let b = a + 1; b < 3; b++) {
+            const diff = Math.abs(pcs[a] - pcs[b]);
+            intervals.push(Math.min(diff, 12 - diff));
+          }
+        }
+        const unique = new Set(pcs).size;
+        const hasFifth = intervals.includes(5);
+        const hasTritone = intervals.includes(6);
+        const hasSecond = intervals.includes(1) || intervals.includes(2);
+        const hasThird = intervals.includes(3) || intervals.includes(4);
+
+        let symmetry = 6, label = 'OPEN TRIAD', tension = 0.35;
+        if (unique === 1) { symmetry = 12; label = 'UNISON CONVERGENCE'; tension = 0.08; }
+        else if (unique === 2 && hasFifth) { symmetry = 4; label = 'OPEN FIFTH DYAD'; tension = 0.18; }
+        else if (hasTritone && hasSecond) { symmetry = 7; label = 'INTERFERING TENSION'; tension = 0.85; }
+        else if (hasTritone) { symmetry = 5; label = 'SYMMETRIC TENSION'; tension = 0.68; }
+        else if (hasFifth && hasThird) { symmetry = 3; label = 'ANCHORED HARMONY'; tension = 0.25; }
+        else if (hasSecond) { symmetry = 8; label = 'CLOSE CLUSTER'; tension = 0.62; }
+        else if (hasFifth) { symmetry = 6; label = 'RESONANT FOURTH / FIFTH'; tension = 0.22; }
+        else { symmetry = 6; label = 'SUSPENDED FIELD'; tension = 0.42; }
+        return { pcs, intervals, unique, symmetry, label, tension };
+      }
+
+      setStatus(text, durationMs = 900) {
+        this.status = text;
+        this.statusUntil = performance.now() + durationMs;
+      }
+
+      stepPhysics(dt, activeRings) {
+        if (this.worldBlend < 1) {
+          this.worldBlend = Math.min(1, this.worldBlend + dt * 1.15);
+        }
+        for (let i = 0; i < 3; i++) {
+          const isHeld = activeRings[i];
+          const oldIx = this.indexOf(i);
+          if (!isHeld) {
+            this.angles[i] += this.vel[i] * dt;
+            this.vel[i] *= Math.exp(-4.6 * dt);
+            if (Math.abs(this.vel[i]) < 0.09) {
+              this.vel[i] = 0;
+              const target = Math.round(this.angles[i] / STEP_ANGLE) * STEP_ANGLE;
+              this.angles[i] += (target - this.angles[i]) * Math.min(1, dt * 11);
+            }
+          }
+          const newIx = this.indexOf(i);
+          if (newIx !== oldIx) {
+            this.bus.emit('ring:tune', {
+              ring: i,
+              step: newIx,
+              freq: this.freq(i),
+              note: this.noteName(i),
+              speed: Math.abs(this.vel[i]),
+              fromInertia: !isHeld,
+              fromGlide: false,
+              fromJump: false,
+            });
+          }
+          this.lights[i] = isHeld ? 1 : this.lights[i] * Math.exp(-2.8 * dt);
+        }
+        if (this.corePointerId !== null) {
+          this.charge = Math.min(1, this.charge + dt * 0.72);
+          this.bus.emit('core:charge', { charge: this.charge });
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 4. ComposerAudio — A/B crossfading ConvolverNode reverb,
+    //    priority voice-stealing & fast ceiling limiter
+    // ------------------------------------------------------------------
+    class ComposerAudio {
+      constructor(core, bus) {
+        this.core = core;
+        this.bus = bus;
+        this.ac = null;
+        this.master = null;
+        this.dryGain = null;
+        this.glue = null;
+        this.limiter = null;
+        this.convolvers = []; // [ { conv, send, wet }, { conv, send, wet } ]
+        this.activeConv = 0;
+        this.irCache = new Map();
+        this.on = false;
+        this.paused = false;
+        this.voices = []; // active voice records for priority voice-stealing
+        this.maxVoices = 64;
+        this.stolenCount = 0;
+        this.drone = null;
+        this.lifecycleChain = Promise.resolve();
+      }
+
+      get activeVoices() {
+        return this.voices.length;
+      }
+
+      buildImpulseResponse(ac, seconds, decay, toneHz) {
+        const key = `${ac.sampleRate}:${seconds}:${decay}:${toneHz}`;
+        if (this.irCache.has(key)) return this.irCache.get(key);
+        const len = Math.max(1, Math.floor(ac.sampleRate * seconds));
+        const buf = ac.createBuffer(2, len, ac.sampleRate);
+        const alpha = Math.min(0.95, Math.max(0.05, (TAU * toneHz) / ac.sampleRate));
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          let seed = ch === 0 ? 1337 : 7919;
+          let lp = 0;
+          for (let i = 0; i < len; i++) {
+            seed = (seed * 16807) % 2147483647;
+            const noise = (seed / 1073741824) - 1;
+            lp += alpha * (noise - lp);
+            data[i] = lp * Math.pow(1 - i / len, decay);
+          }
+        }
+        this.irCache.set(key, buf);
+        return buf;
+      }
+
+      ensureContext() {
+        if (this.ac) return true;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        const ac = new AC();
+        const dry = ac.createGain();
+        const glue = ac.createDynamicsCompressor();
+        const makeup = ac.createGain();
+        const limiter = ac.createDynamicsCompressor();
+        const master = ac.createGain();
+
+        dry.gain.value = 0.95;
+        glue.threshold.value = -14;
+        glue.knee.value = 16;
+        glue.ratio.value = 4;
+        glue.attack.value = 0.008;
+        glue.release.value = 0.22;
+
+        // Clean makeup gain so single notes sit at a rich audible level (~ -11 dBFS peak)
+        makeup.gain.value = 1.9;
+
+        // Fast brickwall safety ceiling preventing transient overshoots
+        limiter.threshold.value = -1;
+        limiter.knee.value = 0;
+        limiter.ratio.value = 20;
+        limiter.attack.value = 0.002;
+        limiter.release.value = 0.06;
+
+        master.gain.value = 0;
+
+        dry.connect(glue);
+        // Dual A/B ConvolverNode pair for click-free world reverb crossfades
+        this.convolvers = [0, 1].map(() => {
+          const send = ac.createGain();
+          const conv = ac.createConvolver();
+          const wet = ac.createGain();
+          send.gain.value = 0;
+          wet.gain.value = 0;
+          send.connect(conv);
+          conv.connect(wet);
+          wet.connect(glue);
+          return { send, conv, wet };
+        });
+
+        glue.connect(makeup);
+        makeup.connect(limiter);
+        limiter.connect(master);
+        master.connect(ac.destination);
+
+        this.ac = ac;
+        this.dryGain = dry;
+        this.glue = glue;
+        this.makeup = makeup;
+        this.limiter = limiter;
+        this.master = master;
+        return true;
+      }
+
+      crossfadeWorldSpace(world, immediate = false) {
+        if (!this.ac || this.convolvers.length < 2) return;
+        const { seconds, decay, toneHz, wet } = world.reverb;
+        const ir = this.buildImpulseResponse(this.ac, seconds, decay, toneHz);
+        const now = this.ac.currentTime;
+
+        if (immediate) {
+          const slot = this.convolvers[this.activeConv];
+          slot.conv.buffer = ir;
+          slot.send.gain.setValueAtTime(1, now);
+          slot.wet.gain.setValueAtTime(wet, now);
+          const other = this.convolvers[1 - this.activeConv];
+          other.send.gain.setValueAtTime(0, now);
+          other.wet.gain.setValueAtTime(0, now);
+          return;
+        }
+
+        // Swap to the idle convolver so active wet tails finish decaying cleanly
+        const oldSlot = this.convolvers[this.activeConv];
+        this.activeConv = 1 - this.activeConv;
+        const newSlot = this.convolvers[this.activeConv];
+
+        newSlot.conv.buffer = ir;
+        oldSlot.send.gain.cancelScheduledValues(now);
+        oldSlot.wet.gain.cancelScheduledValues(now);
+        newSlot.send.gain.cancelScheduledValues(now);
+        newSlot.wet.gain.cancelScheduledValues(now);
+
+        oldSlot.send.gain.setTargetAtTime(0, now, 0.09);
+        oldSlot.wet.gain.setTargetAtTime(0, now, 0.28);
+        newSlot.send.gain.setTargetAtTime(1, now, 0.06);
+        newSlot.wet.gain.setTargetAtTime(wet, now, 0.14);
+      }
+
+      stealVoiceIfNeeded(incomingPriority) {
+        if (this.voices.length < this.maxVoices) return true;
+        // Prefer stealing the oldest lower-priority upper partial before fundamentals
+        let victimIdx = -1;
+        for (let i = 0; i < this.voices.length; i++) {
+          if (this.voices[i].priority < incomingPriority) {
+            victimIdx = i;
+            break;
+          }
+        }
+        if (victimIdx === -1) victimIdx = 0;
+        const victim = this.voices.splice(victimIdx, 1)[0];
+        this.stolenCount++;
+        try {
+          const t = this.ac.currentTime;
+          victim.gain.gain.cancelScheduledValues(t);
+          victim.gain.gain.setTargetAtTime(0.0001, t, 0.012);
+          victim.osc.onended = null;
+          victim.osc.stop(t + 0.04);
+          setTimeout(() => {
+            try {
+              victim.osc.disconnect();
+              victim.filter.disconnect();
+              victim.gain.disconnect();
+              victim.panner?.disconnect();
+              victim.send?.disconnect();
+            } catch (_) { /* ignore */ }
+          }, 60);
+        } catch (_) { /* already stopped */ }
+        return true;
+      }
+
+      async toggle() {
+        try {
+          if (!this.ensureContext()) throw new Error('AudioContext unavailable');
+          // Resume synchronously inside the user gesture BEFORE building the reverb IR buffer
+          const resumePromise = this.ac.resume();
+          if (!this.convolvers[this.activeConv]?.conv?.buffer) {
+            this.crossfadeWorldSpace(this.core.world, true);
+          }
+          await resumePromise;
+          if (!document.hidden) this.paused = false;
+          this.on = !this.on;
+          const t = this.ac.currentTime;
+          this.master.gain.cancelScheduledValues(t);
+          this.master.gain.setTargetAtTime(this.on ? 0.92 : 0, t, 0.025);
+          if (!this.on) this.stopDrone();
+          this.bus.emit('audio:state', { on: this.on, available: true, state: this.ac.state });
+          if (this.on) {
+            this.playVoice(this.core.freq(1), {
+              amp: 0.12, dur: 0.95, wave: this.core.world.timbre.chime.wave,
+              attack: 0.015, cutoff: this.core.world.timbre.chime.cutoff, pan: 0, priority: 2,
+            });
+          }
+          return true;
+        } catch (err) {
+          console.error('Unable to toggle audio', err);
+          this.on = false;
+          this.stopDrone();
+          this.bus.emit('audio:state', { on: false, available: false, state: 'error' });
+          return false;
+        }
+      }
+
+      setPaused(value) {
+        this.paused = value;
+        if (value) {
+          this.stopDrone();
+          this.stopAmbientBed();
+        }
+        if (!this.ac) return;
+        this.lifecycleChain = this.lifecycleChain
+          .then(() => {
+            if (this.paused) return this.ac.suspend();
+            if (this.on) {
+              return this.ac.resume().then(() => {
+                if (!this.paused && this.on) this.bus.emit('audio:resumed', {});
+              });
+            }
+          })
+          .catch((err) => {
+            console.error('Unable to update audio state', err);
+            this.stopDrone();
+            this.stopAmbientBed();
+            this.bus.emit('audio:state', { on: false, available: false });
+          });
+      }
+
+      playVoice(freq, opts = {}) {
+        if (!this.on || this.paused || document.hidden || !this.ac || !this.dryGain) return false;
+        if (this.ac.state === 'suspended') {
+          this.ac.resume().catch(() => {});
+        }
+        if (!Number.isFinite(freq) || freq <= 20 || freq > 16000) return false;
+
+        const {
+          amp = 0.068, dur = 0.9, wave = 'sine', delay = 0, attack = 0.016,
+          cutoff = 4200, q = 0.9, pan = 0, wetSend = 0.85, detune = 0, priority = 1,
+          glideFrom = 0, glideMs = 0,
+        } = opts;
+
+        this.stealVoiceIfNeeded(priority);
+
+        const ac = this.ac;
+        const t0 = ac.currentTime + Math.max(0, delay);
+        const osc = ac.createOscillator();
+        const filter = ac.createBiquadFilter();
+        const gain = ac.createGain();
+        const panner = typeof ac.createStereoPanner === 'function' ? ac.createStereoPanner() : null;
+        const activeBus = this.convolvers[this.activeConv]?.send;
+        const send = wetSend > 0 && activeBus ? ac.createGain() : null;
+
+        osc.type = wave;
+        if (glideFrom > 20 && glideMs > 0 && Math.abs(glideFrom - freq) > 0.5) {
+          osc.frequency.setValueAtTime(glideFrom, t0);
+          osc.frequency.exponentialRampToValueAtTime(freq, t0 + glideMs / 1000);
+        } else {
+          osc.frequency.setValueAtTime(freq, t0);
+        }
+        if (detune) osc.detune.setValueAtTime(detune, t0);
+
+        filter.type = 'lowpass';
+        filter.Q.setValueAtTime(q, t0);
+        filter.frequency.setValueAtTime(Math.min(18000, cutoff * 1.45), t0);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(180, cutoff * 0.55), t0 + dur);
+
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, amp), t0 + Math.max(0.002, attack));
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(attack + 0.04, dur));
+
+        osc.connect(filter);
+        filter.connect(gain);
+
+        const tail = panner || gain;
+        if (panner) {
+          panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), t0);
+          gain.connect(panner);
+        }
+        tail.connect(this.dryGain);
+        if (send) {
+          send.gain.setValueAtTime(wetSend, t0);
+          tail.connect(send);
+          send.connect(activeBus);
+        }
+
+        const record = { osc, filter, gain, panner, send, priority, startMs: t0 * 1000 };
+        this.voices.push(record);
+
+        osc.onended = () => {
+          const idx = this.voices.indexOf(record);
+          if (idx !== -1) this.voices.splice(idx, 1);
+          try {
+            osc.disconnect();
+            filter.disconnect();
+            gain.disconnect();
+            panner?.disconnect();
+            send?.disconnect();
+          } catch (_) { /* ignore */ }
+        };
+
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.05);
+        return true;
+      }
+
+      playStack(baseFreq, spec, delay = 0, pan = 0, scale = 1, glideFrom = 0, glideMs = 0) {
+        for (let k = 0; k < spec.partials.length; k++) {
+          this.playVoice(baseFreq * spec.partials[k], {
+            amp: spec.amps[k] * scale,
+            dur: spec.dur * Math.pow(0.76, k),
+            wave: k === 0 ? spec.wave : 'sine',
+            delay,
+            attack: Math.max(0.003, spec.attack * Math.pow(0.72, k)),
+            cutoff: spec.cutoff,
+            q: spec.q,
+            pan,
+            wetSend: 0.72 + (k === 0 ? 0.12 : 0.22),
+            detune: k === 0 && spec.detune ? (Math.random() * 2 - 1) * spec.detune : 0,
+            priority: k === 0 ? 2 : 0, // protect fundamentals from stealing
+            glideFrom: glideFrom > 20 ? glideFrom * spec.partials[k] : 0,
+            glideMs,
+          });
+        }
+      }
+
+      // Ultra-subtle procedural per-world ambient floor bed (fades out cleanly in Quiet/mute/pause)
+      ensureNoiseBuffer(ac) {
+        if (this.noiseBuf) return this.noiseBuf;
+        const len = Math.floor(ac.sampleRate * 2);
+        const buf = ac.createBuffer(2, len, ac.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          let seed = ch === 0 ? 4242 : 9191;
+          let lp = 0;
+          for (let i = 0; i < len; i++) {
+            seed = (seed * 16807) % 2147483647;
+            const n = (seed / 1073741824) - 1;
+            lp = lp * 0.92 + n * 0.08;
+            data[i] = lp * 2.2;
+          }
+        }
+        this.noiseBuf = buf;
+        return buf;
+      }
+
+      updateAmbientBed(enabled) {
+        if (!this.ac || !this.dryGain) return;
+        const ac = this.ac;
+        const wantOn = Boolean(enabled && this.on && !this.paused && !document.hidden);
+        if (!wantOn) {
+          this.stopAmbientBed();
+          return;
+        }
+        const w = this.core.world;
+        const amb = w.ambient;
+        const now = ac.currentTime;
+        if (!this.bed) {
+          const noise = ac.createBufferSource();
+          noise.buffer = this.ensureNoiseBuffer(ac);
+          noise.loop = true;
+          const filter = ac.createBiquadFilter();
+          const nGain = ac.createGain();
+          const tone = ac.createOscillator();
+          tone.type = 'sine';
+          const tGain = ac.createGain();
+          const lfo = ac.createOscillator();
+          const lfoAmt = ac.createGain();
+          const bedOut = ac.createGain();
+
+          filter.type = amb.type;
+          filter.frequency.setValueAtTime(amb.freq, now);
+          filter.Q.setValueAtTime(amb.q, now);
+          nGain.gain.setValueAtTime(0.0001, now);
+          tone.frequency.setValueAtTime(w.root * amb.toneRatio, now);
+          tGain.gain.setValueAtTime(0.0001, now);
+          lfo.frequency.setValueAtTime(amb.lfoHz, now);
+          lfoAmt.gain.setValueAtTime(amb.noiseGain * 0.45, now);
+          bedOut.gain.setValueAtTime(0.0001, now);
+          bedOut.gain.setTargetAtTime(1, now, 0.35);
+
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(bedOut);
+          lfo.connect(lfoAmt);
+          lfoAmt.connect(nGain.gain);
+          tone.connect(tGain);
+          tGain.connect(bedOut);
+          bedOut.connect(this.dryGain);
+          const convSlot = this.convolvers[this.activeConv]?.send;
+          if (convSlot) bedOut.connect(convSlot);
+
+          noise.start(now);
+          tone.start(now);
+          lfo.start(now);
+          this.bed = { noise, filter, nGain, tone, tGain, lfo, lfoAmt, bedOut };
+        }
+        const b = this.bed;
+        b.filter.type = amb.type;
+        b.filter.frequency.setTargetAtTime(amb.freq, now, 0.25);
+        b.filter.Q.setTargetAtTime(amb.q, now, 0.25);
+        b.nGain.gain.setTargetAtTime(amb.noiseGain, now, 0.35);
+        b.tone.frequency.setTargetAtTime(w.root * amb.toneRatio, now, 0.22);
+        b.tGain.gain.setTargetAtTime(amb.toneGain, now, 0.35);
+        b.lfo.frequency.setTargetAtTime(amb.lfoHz, now, 0.3);
+        b.lfoAmt.gain.setTargetAtTime(amb.noiseGain * 0.45, now, 0.3);
+      }
+
+      stopAmbientBed() {
+        if (!this.bed || !this.ac) return;
+        const b = this.bed;
+        this.bed = null;
+        const t = this.ac.currentTime;
+        try {
+          b.bedOut.gain.cancelScheduledValues(t);
+          b.bedOut.gain.setTargetAtTime(0.0001, t, 0.12);
+          b.noise.stop(t + 0.45);
+          b.tone.stop(t + 0.45);
+          b.lfo.stop(t + 0.45);
+        } catch (_) { /* ignore */ }
+        setTimeout(() => {
+          try {
+            [b.noise, b.filter, b.nGain, b.tone, b.tGain, b.lfo, b.lfoAmt, b.bedOut].forEach((n) => n.disconnect());
+          } catch (_) { /* ignore */ }
+        }, 520);
+      }
+
+      startDrone() {
+        if (!this.on || this.paused || document.hidden || !this.ac || this.drone) return;
+        const ac = this.ac;
+        const t = ac.currentTime;
+        const filter = ac.createBiquadFilter();
+        const gain = ac.createGain();
+        filter.type = 'lowpass';
+        filter.Q.setValueAtTime(1.4, t);
+        filter.frequency.setValueAtTime(300, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.setTargetAtTime(0.03, t, 0.22);
+
+        filter.connect(gain);
+        gain.connect(this.dryGain);
+        const activeBus = this.convolvers[this.activeConv]?.send;
+        if (activeBus) gain.connect(activeBus);
+
+        const oscs = [0, 1, 2].map((i) => {
+          const osc = ac.createOscillator();
+          osc.type = i === 1 ? this.core.world.timbre.drone.wave : 'sine';
+          osc.frequency.setValueAtTime(this.core.freq(i), t);
+          osc.connect(filter);
+          osc.start(t);
+          return osc;
+        });
+
+        this.drone = { oscs, filter, gain };
+      }
+
+      updateDrone(charge) {
+        if (!this.drone || !this.ac) return;
+        const t = this.ac.currentTime;
+        const baseCut = this.core.world.timbre.drone.cutoff;
+        this.drone.filter.frequency.setTargetAtTime(280 + charge * baseCut, t, 0.08);
+        this.drone.gain.gain.setTargetAtTime(0.02 + charge * 0.038, t, 0.08);
+        this.drone.oscs.forEach((osc, i) => {
+          osc.frequency.setTargetAtTime(this.core.freq(i), t, 0.06);
+        });
+      }
+
+      stopDrone() {
+        if (!this.drone || !this.ac) return;
+        const d = this.drone;
+        this.drone = null;
+        const t = this.ac.currentTime;
+        try {
+          d.gain.gain.cancelScheduledValues(t);
+          d.gain.gain.setTargetAtTime(0.0001, t, 0.055);
+          d.oscs.forEach((osc) => osc.stop(t + 0.24));
+        } catch (_) { /* ignore */ }
+        setTimeout(() => {
+          try {
+            d.oscs.forEach((osc) => osc.disconnect());
+            d.filter.disconnect();
+            d.gain.disconnect();
+          } catch (_) { /* ignore */ }
+        }, 300);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 5. ArticulationEngine — Strum, Chime, Harp + hold/glide/jump
+    // ------------------------------------------------------------------
+    class ArticulationEngine {
+      constructor(core, audio, bus) {
+        this.core = core;
+        this.audio = audio;
+        this.bus = bus;
+        this.timers = new Map();
+        this.lastGlideAt = [0, 0, 0];
+        this.lastFreq = [0, 0, 0];
+        this.strumDir = 1;
+        this.harpPattern = [0, 1, 2, 3, 4, 3, 2, 1];
+      }
+
+      playStrum(scale = 1, reverse = false, useGlide = false) {
+        const w = this.core.world;
+        const spec = w.timbre.strum;
+        const base = this.core.freq(0, 0);
+        const glideFrom = useGlide ? this.lastFreq[0] : 0;
+        const glideMs = useGlide ? (w.rhythm.glideMs || 0) : 0;
+        this.lastFreq[0] = base;
+        const degrees = reverse ? [4, 3, 2, 1, 0] : [0, 1, 2, 3, 4];
+        degrees.forEach((deg, idx) => {
+          const f = this.core.freq(0, deg);
+          const pan = ((idx / 4) * 2 - 1) * 0.44 * (reverse ? -1 : 1);
+          const ratio = base > 0 ? f / base : 1;
+          this.audio.playStack(f, spec, idx * spec.gap, pan, scale, glideFrom > 0 ? glideFrom * ratio : 0, glideMs);
+        });
+        this.core.lights[0] = 1;
+        this.core.setStatus(reverse ? 'CASCADE' : 'STRUM', 950);
+        this.bus.emit('articulate:strum', {
+          ring: 0, hue: this.core.hue(0), angle: this.core.angles[0], reverse, worldId: w.id,
+        });
+      }
+
+      playChime(scale = 1, bloom = false, useGlide = false) {
+        const w = this.core.world;
+        const spec = w.timbre.chime;
+        const f = this.core.freq(1, bloom ? 2 : 0);
+        const glideFrom = useGlide ? this.lastFreq[1] : 0;
+        const glideMs = useGlide ? (w.rhythm.glideMs || 0) : 0;
+        this.lastFreq[1] = f;
+        this.audio.playStack(f, spec, 0, 0, scale * (bloom ? 0.65 : 1), glideFrom, glideMs);
+        if (bloom) {
+          this.audio.playVoice(this.core.freq(1, 4), {
+            amp: 0.03 * scale, dur: spec.dur * 1.15, wave: 'sine',
+            attack: 0.08, cutoff: spec.cutoff, pan: 0.22, wetSend: 1, priority: 1,
+          });
+        }
+        this.core.lights[1] = 1;
+        this.core.setStatus(bloom ? 'BLOOM' : 'CHIME', 1000);
+        this.bus.emit('articulate:chime', {
+          ring: 1, hue: this.core.hue(1), angle: this.core.angles[1], bloom, worldId: w.id,
+        });
+      }
+
+      playHarp(offset = 0, scale = 1, useGlide = false) {
+        const w = this.core.world;
+        const spec = w.timbre.harp;
+        const f = this.core.freq(2, offset);
+        const glideFrom = useGlide ? this.lastFreq[2] : 0;
+        const glideMs = useGlide ? (w.rhythm.glideMs || 0) : 0;
+        this.lastFreq[2] = f;
+        const pan = Math.sin(offset * 0.9) * 0.3;
+        this.audio.playStack(f, spec, 0, pan, scale, glideFrom, glideMs);
+        this.core.lights[2] = 1;
+        this.core.setStatus('HARP', 650);
+        this.bus.emit('articulate:harp', {
+          ring: 2, offset, freq: f, hue: this.core.hue(2), angle: this.core.angles[2], worldId: w.id,
+        });
+      }
+
+      playTuneWhisper(ring, speed = 0, fromInertia = false) {
+        const scale = fromInertia ? Math.min(0.68, 0.22 + speed * 0.09) : 0.46;
+        this.audio.playVoice(this.core.freq(ring), {
+          amp: 0.036 * scale,
+          dur: fromInertia ? 0.32 : 0.22,
+          wave: ring === 2 ? 'sine' : 'triangle',
+          attack: 0.008,
+          cutoff: this.core.world.timbre.harp.cutoff * 0.85,
+          pan: (ring - 1) * 0.24,
+          wetSend: 0.46,
+          priority: 1,
+        });
+      }
+
+      startHold(ring, pointerEntry, isGlide = false) {
+        this.stopHold(ring);
+        const r = this.core.world.rhythm;
+
+        if (ring === 0) {
+          this.playStrum(isGlide ? 0.88 : 1, false, isGlide);
+          this.strumDir = -1;
+          if (!this.audio.on || this.audio.paused || document.hidden) return;
+          const loop = () => {
+            if (!this.canContinue(ring, pointerEntry)) { this.stopHold(ring); return; }
+            this.playStrum(0.84, this.strumDir < 0, false);
+            this.strumDir *= -1;
+            this.timers.set(ring, setTimeout(loop, this.core.world.rhythm.strumStep));
+          };
+          this.timers.set(ring, setTimeout(loop, r.strumHold + r.strumStep * 0.5));
+        } else if (ring === 1) {
+          this.playChime(isGlide ? 0.92 : 1, false, isGlide);
+          if (!this.audio.on || this.audio.paused || document.hidden) return;
+          const loop = () => {
+            if (!this.canContinue(ring, pointerEntry)) { this.stopHold(ring); return; }
+            this.playChime(0.85, true, false);
+            this.timers.set(ring, setTimeout(loop, this.core.world.rhythm.chimeStep));
+          };
+          this.timers.set(ring, setTimeout(loop, r.chimeHold + r.chimeStep * 0.5));
+        } else if (ring === 2) {
+          let step = 1;
+          this.playHarp(0, isGlide ? 0.96 : 1, isGlide);
+          if (!this.audio.on || this.audio.paused || document.hidden) return;
+          const loop = () => {
+            if (!this.canContinue(ring, pointerEntry)) { this.stopHold(ring); return; }
+            const offset = this.harpPattern[step++ % this.harpPattern.length];
+            this.playHarp(offset, 0.94, false);
+            this.timers.set(ring, setTimeout(loop, this.core.world.rhythm.harpStep));
+          };
+          this.timers.set(ring, setTimeout(loop, isGlide ? r.harpStep : r.harpHold));
+        }
+      }
+
+      glideToPitch(ring, pointerEntry) {
+        const now = performance.now();
+        const minGap = ring === 0 ? 150 : ring === 1 ? 75 : 45;
+        if (now - this.lastGlideAt[ring] < minGap) {
+          this.stopHold(ring);
+          if (!this.audio.on || this.audio.paused || document.hidden) return;
+          const delay = ring === 2 ? this.core.world.rhythm.harpStep : minGap;
+          this.timers.set(ring, setTimeout(() => {
+            if (this.canContinue(ring, pointerEntry)) this.startHold(ring, pointerEntry, true);
+          }, delay));
+          return;
+        }
+        this.lastGlideAt[ring] = now;
+        this.startHold(ring, pointerEntry, true);
+      }
+
+      canContinue(ring, entry) {
+        return (
+          this.audio.on && !this.audio.paused && !document.hidden &&
+          entry && entry.holding && entry.active && entry.ring === ring
+        );
+      }
+
+      stopHold(ring) {
+        const id = this.timers.get(ring);
+        if (id !== undefined) {
+          clearTimeout(id);
+          this.timers.delete(ring);
+        }
+      }
+
+      stopAll() {
+        for (const id of this.timers.values()) clearTimeout(id);
+        this.timers.clear();
+      }
+
+      releaseCore() {
+        const charge = this.core.charge;
+        const w = this.core.world;
+        const durScale = 0.72 + charge * 1.15;
+        [0, 1, 2].forEach((i) => {
+          const f = this.core.freq(i);
+          const pan = (i - 1) * 0.34;
+          this.audio.playVoice(f, {
+            amp: 0.068, dur: (1.5 + i * 0.28) * durScale,
+            wave: i === 0 ? w.timbre.strum.wave : i === 1 ? w.timbre.chime.wave : 'sine',
+            delay: i * 0.032, attack: 0.02 + charge * 0.04,
+            cutoff: w.timbre.chime.cutoff, pan, wetSend: 0.95, priority: 2,
+          });
+          this.audio.playVoice(f * 2, {
+            amp: 0.017 + charge * 0.012, dur: 1.35 * durScale, wave: 'sine',
+            delay: i * 0.045, attack: 0.035, cutoff: w.timbre.chime.cutoff,
+            pan: -pan, wetSend: 1, priority: 1,
+          });
+        });
+        this.audio.stopDrone();
+        this.core.charge = 0;
+        this.core.setStatus('MANIFESTATION', 1550);
+        this.bus.emit('core:release', {
+          charge,
+          world: w,
+          relationship: this.core.describeRelationship(),
+          angles: this.core.angles.slice(),
+          hues: [0, 1, 2].map((i) => this.core.hue(i)),
+        });
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 6. WorldEnvironment — full-viewport living backdrop for all 6 worlds
+    //    Resting -> Active impulse -> Manifestation flare, smooth crossfade
+    // ------------------------------------------------------------------
+    class WorldEnvironment {
+      constructor(canvas, core, bus) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.core = core;
+        this.bus = bus;
+        this.w = 1;
+        this.h = 1;
+        this.dpr = 1;
+        this.vivid = true;
+        this.ecoScale = 1; // auto-scaled by PerformanceMonitor
+        this.reducedMotion = matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+        this.impulse = 0; // active performance energy
+        this.manifestEnergy = 0;
+        this.time = 0;
+
+        // Seeded normalized motes reused across worlds (zero GC allocations per frame!)
+        this.motes = Array.from({ length: 48 }, (_, i) => {
+          const s = (n) => {
+            const x = Math.sin((i + 1) * n) * 43758.5453;
+            return x - Math.floor(x);
+          };
+          return {
+            x: s(12.9898), y: s(78.233), r: 0.7 + s(39.425) * 1.9,
+            speed: 0.25 + s(93.989) * 0.85, phase: s(47.11) * TAU,
+            hueOff: (s(61.33) - 0.5) * 32,
+          };
+        });
+
+        const wake = (amt) => { this.impulse = Math.min(1, this.impulse + amt); };
+        bus.on('articulate:strum', () => wake(0.36));
+        bus.on('articulate:chime', () => wake(0.3));
+        bus.on('articulate:harp', () => wake(0.18));
+        bus.on('ring:flick', () => wake(0.28));
+        bus.on('core:release', () => { this.manifestEnergy = 1; wake(0.8); });
+      }
+
+      setVivid(v) {
+        this.vivid = Boolean(v);
+        this.bus.emit('env:intensity', { vivid: this.vivid });
+      }
+
+      ensureSize() {
+        const vw = this.canvas.clientWidth || window.innerWidth || 390;
+        const vh = this.canvas.clientHeight || window.innerHeight || 844;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const pxW = Math.round(vw * dpr), pxH = Math.round(vh * dpr);
+        if (this.canvas.width !== pxW || this.canvas.height !== pxH) {
+          this.canvas.width = pxW;
+          this.canvas.height = pxH;
+          this.w = vw;
+          this.h = vh;
+          this.dpr = dpr;
+        }
+      }
+
+      step(dt) {
+        const motion = this.reducedMotion ? 0 : 1;
+        this.time += dt * motion;
+        this.impulse = Math.max(0, this.impulse - dt * 0.55);
+        this.manifestEnergy = Math.max(0, this.manifestEnergy - dt * 0.42);
+      }
+
+      render() {
+        this.ensureSize();
+        const ctx = this.ctx;
+        const w = this.w, h = this.h;
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+        const cur = this.core.world;
+        const prev = this.core.prevWorld;
+        const blend = this.core.worldBlend;
+
+        // Solid deep base of current world
+        ctx.fillStyle = cur.bgBase;
+        ctx.fillRect(0, 0, w, h);
+
+        // Smooth ambient crossfade from previous world on switch
+        if (blend < 0.999) {
+          ctx.save();
+          ctx.globalAlpha = 1 - blend;
+          ctx.fillStyle = prev.bgBase;
+          ctx.fillRect(0, 0, w, h);
+          this.drawWorldLayer(ctx, prev, w, h, 1 - blend);
+          ctx.restore();
+        }
+
+        const intensity = (this.vivid ? 1 : 0.42) * blend;
+        this.drawWorldLayer(ctx, cur, w, h, intensity);
+      }
+
+      drawWorldLayer(ctx, world, w, h, alpha) {
+        if (alpha <= 0.01) return;
+        const cx = w * 0.5, cy = h * 0.43;
+        const maxR = Math.hypot(w, h) * 0.55;
+        const energy = this.impulse * 0.65 + this.manifestEnergy + this.core.charge * 0.5;
+        const count = Math.max(10, Math.round(world.env.density * (this.vivid ? 1 : 0.45) * this.ecoScale));
+        const t = this.time * world.env.speed;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // Soft world atmospheric wash
+        const wash = ctx.createRadialGradient(cx, cy, maxR * 0.06, cx, cy, maxR * 0.95);
+        wash.addColorStop(0, world.bgAccent);
+        wash.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = wash;
+        ctx.fillRect(0, 0, w, h);
+
+        const h0 = world.hues[0], h1 = world.hues[1], h2 = world.hues[2];
+
+        switch (world.env.type) {
+          case 'astral': {
+            // Constellation starfield + orbital star arcs
+            const pts = [];
+            for (let i = 0; i < count; i++) {
+              const m = this.motes[i % this.motes.length];
+              const x = m.x * w;
+              const y = ((m.y - t * 0.028 * m.speed) % 1 + 1) % 1 * h;
+              const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.1 + m.phase));
+              pts.push({ x, y });
+              ctx.fillStyle = `hsla(${h0 + m.hueOff}, 90%, 84%, ${(0.24 + energy * 0.25) * tw})`;
+              ctx.beginPath();
+              ctx.arc(x, y, m.r * (1 + energy * 0.3), 0, TAU);
+              ctx.fill();
+            }
+            ctx.strokeStyle = `hsla(${h1}, 82%, 78%, ${0.09 + energy * 0.14})`;
+            ctx.lineWidth = 0.7;
+            const linkDist = Math.min(w, h) * 0.22;
+            for (let i = 0; i < Math.min(18, pts.length); i++) {
+              for (let j = i + 1; j < Math.min(18, pts.length); j++) {
+                const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y;
+                if (dx * dx + dy * dy < linkDist * linkDist) {
+                  ctx.beginPath();
+                  ctx.moveTo(pts[i].x, pts[i].y);
+                  ctx.lineTo(pts[j].x, pts[j].y);
+                  ctx.stroke();
+                }
+              }
+            }
+            break;
+          }
+          case 'reverie': {
+            // Breathing translucent aurora/mist veils drifting horizontally
+            const bands = Math.max(4, Math.min(8, Math.round(count * 0.8)));
+            for (let i = 0; i < bands; i++) {
+              const m = this.motes[i];
+              const x = ((m.x + Math.sin(t * 0.7 + m.phase) * 0.16) * w);
+              const y = (0.12 + (i / bands) * 0.76) * h;
+              const rad = Math.min(w, h) * (0.24 + m.speed * 0.2 + energy * 0.08);
+              const grad = ctx.createRadialGradient(x, y, 0, x, y, rad);
+              grad.addColorStop(0, `hsla(${i % 2 ? h1 : h2}, 75%, 64%, ${0.09 + energy * 0.06})`);
+              grad.addColorStop(1, 'rgba(0,0,0,0)');
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(x, y, rad, 0, TAU);
+              ctx.fill();
+            }
+            break;
+          }
+          case 'forge': {
+            // Rising embers + warm lower furnace glow
+            const furnace = ctx.createLinearGradient(0, h, 0, h * 0.25);
+            furnace.addColorStop(0, `hsla(14, 92%, 44%, ${0.22 + energy * 0.16})`);
+            furnace.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = furnace;
+            ctx.fillRect(0, 0, w, h);
+
+            for (let i = 0; i < count; i++) {
+              const m = this.motes[i % this.motes.length];
+              const prog = ((m.y - t * 0.22 * m.speed) % 1 + 1) % 1;
+              const x = (m.x + Math.sin(prog * 7 + m.phase) * 0.03) * w;
+              const y = prog * h;
+              const heatAlpha = Math.sin(prog * Math.PI) * (0.38 + energy * 0.35);
+              ctx.fillStyle = `hsla(${h0 + (1 - prog) * 32}, 96%, 68%, ${heatAlpha})`;
+              ctx.beginPath();
+              ctx.arc(x, y, m.r * (0.85 + energy * 0.35), 0, TAU);
+              ctx.fill();
+            }
+            break;
+          }
+          case 'abyssal': {
+            // Sinusoidal caustic tidal ribbons + bioluminescent plankton
+            ctx.lineWidth = 1.4;
+            const waves = 5;
+            for (let k = 0; k < waves; k++) {
+              const yBase = (0.18 + k * 0.16) * h;
+              ctx.strokeStyle = `hsla(${h0 + k * 11}, 84%, 64%, ${0.11 + energy * 0.1})`;
+              ctx.beginPath();
+              for (let s = 0; s <= 28; s++) {
+                const u = s / 28;
+                const x = u * w;
+                const y = yBase + Math.sin(u * TAU * 1.4 + t * (1 + k * 0.16) + k) * (18 + energy * 14);
+                s ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+              }
+              ctx.stroke();
+            }
+            for (let i = 0; i < count; i++) {
+              const m = this.motes[i % this.motes.length];
+              const x = ((m.x + t * 0.035 * m.speed) % 1) * w;
+              const y = (m.y + Math.sin(t + m.phase) * 0.025) * h;
+              ctx.fillStyle = `hsla(${h1 + m.hueOff}, 92%, 74%, ${0.18 + energy * 0.25})`;
+              ctx.beginPath();
+              ctx.arc(x, y, m.r * 1.05, 0, TAU);
+              ctx.fill();
+            }
+            break;
+          }
+          case 'glade': {
+            // Dappled canopy light pools + wandering golden-green fireflies
+            for (let k = 0; k < 5; k++) {
+              const m = this.motes[k];
+              const x = (0.15 + k * 0.18) * w + Math.sin(t * 0.5 + m.phase) * 20;
+              const y = (0.2 + (k % 3) * 0.28) * h;
+              const r = Math.min(w, h) * 0.22;
+              const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+              g.addColorStop(0, `hsla(${h0 + 18}, 68%, 54%, ${0.06 + energy * 0.04})`);
+              g.addColorStop(1, 'rgba(0,0,0,0)');
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(x, y, r, 0, TAU);
+              ctx.fill();
+            }
+            for (let i = 0; i < count; i++) {
+              const m = this.motes[i % this.motes.length];
+              const x = (m.x + Math.sin(t * m.speed + m.phase) * 0.06) * w;
+              const y = (m.y + Math.cos(t * 0.8 * m.speed + m.phase) * 0.05) * h;
+              const pulse = 0.2 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(t * 3 + m.phase), 2);
+              ctx.fillStyle = `hsla(${62 + (i % 3) * 28}, 92%, 74%, ${(0.22 + energy * 0.35) * pulse})`;
+              ctx.beginPath();
+              ctx.arc(x, y, m.r * 1.15, 0, TAU);
+              ctx.fill();
+            }
+            break;
+          }
+          case 'observatory': {
+            // Rotating silver-indigo astrolabe meridian arcs + crystal dust
+            const rBase = Math.min(w, h) * 0.44;
+            ctx.strokeStyle = `hsla(${h0}, 58%, 78%, ${0.12 + energy * 0.14})`;
+            ctx.lineWidth = 0.9;
+            for (let k = 0; k < 3; k++) {
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.rotate(t * (k % 2 ? -0.22 : 0.18) + k * 0.9);
+              ctx.beginPath();
+              ctx.ellipse(0, 0, rBase * (0.85 + k * 0.2), rBase * (0.38 + k * 0.12), 0, 0, TAU);
+              ctx.stroke();
+              ctx.restore();
+            }
+            for (let i = 0; i < count; i++) {
+              const m = this.motes[i % this.motes.length];
+              const x = m.x * w;
+              const y = ((m.y + t * 0.02 * m.speed) % 1) * h;
+              ctx.fillStyle = `hsla(${h1}, 78%, 88%, ${0.18 + energy * 0.2})`;
+              ctx.fillRect(x, y, m.r * 1.2, m.r * 1.2);
+            }
+            break;
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 7. ResonanceEngine — bespoke manifestations, harp strings & waves
+    // ------------------------------------------------------------------
+    class ResonanceEngine {
+      constructor(core, bus) {
+        this.core = core;
+        this.bus = bus;
+        this.waves = [];
+        this.strings = [];
+        this.particles = [];
+        this.sculptures = []; // bespoke world core manifestations
+        this.jumpTrails = []; // luminous comet arc on tap-to-jump
+        this.maxWaves = 40;
+        this.maxStrings = 18;
+        this.maxParticles = 320;
+        this.maxSculptures = 4;
+        this.maxJumpTrails = 6;
+        this.burstGlow = 0;
+        this.reducedMotion = matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+
+        bus.on('ring:tune', (e) => {
+          if (e.fromJump && e.fromAngle !== undefined && e.toAngle !== undefined) {
+            this.jumpTrails.push({
+              ring: e.ring, from: e.fromAngle, to: e.toAngle,
+              hue: this.core.hue(e.ring), age: 0, life: this.reducedMotion ? 0.2 : 0.44,
+            });
+            this.trim(this.jumpTrails, this.maxJumpTrails);
+          }
+        });
+
+        bus.on('articulate:strum', (e) => {
+          this.waves.push({ kind: 'strum', age: 0, life: 1.35, hue: e.hue, angle: e.angle, reverse: e.reverse });
+          this.trim(this.waves, this.maxWaves);
+        });
+        bus.on('articulate:chime', (e) => {
+          const rel = this.core.describeRelationship();
+          this.waves.push({
+            kind: 'chime', age: 0, life: e.bloom ? 1.85 : 1.55,
+            hue: e.hue, angle: e.angle, sides: rel.symmetry, bloom: e.bloom,
+          });
+          this.trim(this.waves, this.maxWaves);
+        });
+        bus.on('articulate:harp', (e) => {
+          this.strings.push({
+            age: 0, life: 1.1, hue: e.hue, angle: e.angle, offset: e.offset, phase: Math.random() * TAU,
+          });
+          this.waves.push({ kind: 'harp', age: 0, life: 1.0, hue: e.hue, angle: e.angle });
+          this.trim(this.strings, this.maxStrings);
+          this.trim(this.waves, this.maxWaves);
+        });
+        bus.on('core:release', (e) => {
+          this.burstGlow = 1;
+          const pCfg = e.world.particle;
+          const countPerRing = this.reducedMotion ? 16 : 60;
+          const energy = 0.55 + e.charge * 0.45;
+          const sym = e.relationship.symmetry;
+          for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < countPerRing; j++) {
+              const a = (j * TAU) / countPerRing + e.angles[i];
+              const petal = 0.72 + 0.28 * Math.cos(a * (sym + i));
+              const speed = (34 + Math.random() * 88) * energy * petal;
+              this.particles.push({
+                x: 0, y: 0, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+                life: 1, decay: 0.34 + Math.random() * 0.28, hue: e.hues[i],
+                size: 1.2 + Math.random() * 1.4, drag: pCfg.drag, lift: pCfg.lift,
+                spin: pCfg.spin * (i === 1 ? -1 : 1), mode: pCfg.mode,
+              });
+            }
+          }
+          this.trim(this.particles, this.maxParticles);
+          this.sculptures.push({
+            kind: e.world.manifest, age: 0, life: 2.3 + e.charge * 0.9,
+            hues: e.hues, sym, tension: e.relationship.tension, angle: e.angles[0],
+          });
+          this.trim(this.sculptures, this.maxSculptures);
+        });
+      }
+
+      trim(arr, max) {
+        if (arr.length > max) arr.splice(0, arr.length - max);
+      }
+
+      step(dt) {
+        this.burstGlow = Math.max(0, this.burstGlow - dt * 1.1);
+        for (const list of [this.waves, this.strings, this.sculptures, this.jumpTrails]) {
+          for (let i = list.length - 1; i >= 0; i--) {
+            list[i].age += dt;
+            if (list[i].age >= list[i].life) list.splice(i, 1);
+          }
+        }
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.life -= dt * p.decay;
+          if (p.life <= 0) { this.particles.splice(i, 1); continue; }
+          if (p.spin) {
+            const ang = p.spin * dt;
+            const cs = Math.cos(ang), sn = Math.sin(ang);
+            const nvx = p.vx * cs - p.vy * sn;
+            p.vy = p.vx * sn + p.vy * cs;
+            p.vx = nvx;
+          }
+          p.vy += p.lift * dt;
+          const damp = Math.exp(-p.drag * dt);
+          p.vx *= damp;
+          p.vy *= damp;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 8. ComposerView — cached ring chrome + 6 bespoke manifestation sculptures
+    // ------------------------------------------------------------------
+    class ComposerView {
+      constructor(canvas, core, resonance, notesEl, relationEl) {
+        this.canvas = canvas;
+        this.g = canvas.getContext('2d');
+        this.core = core;
+        this.res = resonance;
+        this.notesEl = notesEl;
+        this.relationEl = relationEl;
+        this.chromeCanvas = document.createElement('canvas');
+        this.chromeCtx = this.chromeCanvas.getContext('2d');
+        this.chromeKey = '';
+        this.pixelSize = 0;
+      }
+
+      ensureSize() {
+        const w = this.canvas.clientWidth || VIRTUAL;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const px = Math.round(w * dpr);
+        if (this.canvas.width !== px || this.canvas.height !== px) {
+          this.canvas.width = px;
+          this.canvas.height = px;
+          this.pixelSize = px;
+          this.chromeKey = '';
+        }
+      }
+
+      ensureChrome() {
+        const key = `${this.pixelSize}:${this.core.mode}`;
+        if (this.chromeKey === key) return;
+        this.chromeKey = key;
+        const cc = this.chromeCanvas;
+        cc.width = this.pixelSize;
+        cc.height = this.pixelSize;
+        const ctx = this.chromeCtx;
+        ctx.setTransform(this.pixelSize / VIRTUAL, 0, 0, this.pixelSize / VIRTUAL, 0, 0);
+        ctx.clearRect(0, 0, VIRTUAL, VIRTUAL);
+        ctx.save();
+        ctx.translate(CENTER, CENTER);
+
+        const bg = ctx.createRadialGradient(0, 0, 12, 0, 0, 166);
+        bg.addColorStop(0, `hsla(${this.core.world.hues[1]}, 55%, 18%, 0.28)`);
+        bg.addColorStop(0.68, 'rgba(6, 9, 18, 0.34)');
+        bg.addColorStop(1, 'rgba(6, 9, 18, 0.0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(0, 0, 166, 0, TAU);
+        ctx.fill();
+
+        RING_RADII.forEach((r, i) => {
+          const baseHue = this.core.world.hues[i];
+          ctx.strokeStyle = `hsla(${baseHue}, 58%, 64%, 0.28)`;
+          ctx.lineWidth = 1;
+          [r - 10, r + 10].forEach((rr) => {
+            ctx.beginPath();
+            ctx.arc(0, 0, rr, 0, TAU);
+            ctx.stroke();
+          });
+          // 10 accented major detent ticks + 20 minor sub-ticks
+          for (let j = 0; j < 30; j++) {
+            const a = (j * TAU) / 30 - Math.PI / 2;
+            const isMajor = j % 3 === 0;
+            const rOut = r + (isMajor ? 9.5 : 6.5);
+            const rIn = r - (isMajor ? 5 : 1);
+            ctx.strokeStyle = `hsla(${baseHue}, 66%, 74%, ${isMajor ? 0.6 : 0.22})`;
+            ctx.lineWidth = isMajor ? 1.2 : 0.8;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * rOut, Math.sin(a) * rOut);
+            ctx.lineTo(Math.cos(a) * rIn, Math.sin(a) * rIn);
+            ctx.stroke();
+          }
+        });
+        ctx.restore();
+      }
+
+      drawSculpture(g, s) {
+        const p = s.age / s.life;
+        const fade = Math.pow(1 - p, 1.35);
+        const r = 22 + p * 126;
+        g.save();
+        if (s.kind === 'supernova') {
+          const rays = Math.max(6, Math.min(12, s.sym));
+          g.strokeStyle = `hsla(${s.hues[0]}, 96%, 84%, ${fade * 0.85})`;
+          g.lineWidth = 1.6 * fade;
+          for (let k = 0; k < rays; k++) {
+            const a = (k * TAU) / rays + s.angle + p * 0.45;
+            g.beginPath();
+            g.moveTo(Math.cos(a) * (14 + p * 28), Math.sin(a) * (14 + p * 28));
+            g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            g.stroke();
+          }
+          g.beginPath();
+          g.arc(0, 0, r * 0.62, 0, TAU);
+          g.stroke();
+        } else if (s.kind === 'veil') {
+          for (let k = 0; k < 3; k++) {
+            const rr = r * (0.55 + k * 0.22);
+            g.strokeStyle = `hsla(${s.hues[k]}, 82%, 78%, ${fade * (0.52 - k * 0.12)})`;
+            g.lineWidth = 3.2 * fade;
+            g.beginPath();
+            g.arc(0, 0, rr, 0, TAU);
+            g.stroke();
+          }
+        } else if (s.kind === 'flare') {
+          const pts = 8;
+          g.strokeStyle = `hsla(${s.hues[1]}, 98%, 72%, ${fade * 0.9})`;
+          g.lineWidth = 2.0 * fade;
+          g.beginPath();
+          for (let k = 0; k <= pts * 2; k++) {
+            const a = (k * Math.PI) / pts + s.angle;
+            const rr = k % 2 === 0 ? r : r * 0.56;
+            const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+            k ? g.lineTo(x, y) : g.moveTo(x, y);
+          }
+          g.stroke();
+        } else if (s.kind === 'vortex') {
+          g.strokeStyle = `hsla(${s.hues[0]}, 90%, 76%, ${fade * 0.82})`;
+          g.lineWidth = 1.6 * fade;
+          for (let arm = 0; arm < 3; arm++) {
+            g.beginPath();
+            for (let k = 0; k <= 36; k++) {
+              const t = k / 36;
+              const a = arm * (TAU / 3) + t * TAU * 0.9 + p * 2.2 + s.angle;
+              const rr = 12 + t * r;
+              const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+              k ? g.lineTo(x, y) : g.moveTo(x, y);
+            }
+            g.stroke();
+          }
+        } else if (s.kind === 'blossom') {
+          const petals = Math.max(5, Math.min(8, s.sym));
+          g.strokeStyle = `hsla(${s.hues[0]}, 88%, 78%, ${fade * 0.85})`;
+          g.lineWidth = 1.5 * fade;
+          for (let k = 0; k < petals; k++) {
+            const a = (k * TAU) / petals + s.angle + p * 0.25;
+            const px = Math.cos(a) * r * 0.5, py = Math.sin(a) * r * 0.5;
+            g.beginPath();
+            g.ellipse(px, py, r * 0.34, r * 0.14, a, 0, TAU);
+            g.stroke();
+          }
+        } else {
+          // astrolabe crystal
+          const sides = 6;
+          for (let layer = 0; layer < 2; layer++) {
+            g.strokeStyle = `hsla(${s.hues[layer]}, 86%, 86%, ${fade * 0.82})`;
+            g.lineWidth = 1.3 * fade;
+            const rr = r * (layer === 0 ? 0.82 : 0.54);
+            const rot = s.angle + (layer === 0 ? p * 0.3 : -p * 0.5);
+            g.beginPath();
+            for (let k = 0; k <= sides; k++) {
+              const a = (k * TAU) / sides + rot;
+              const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+              k ? g.lineTo(x, y) : g.moveTo(x, y);
+            }
+            g.stroke();
+          }
+        }
+        g.restore();
+      }
+
+      render(now) {
+        this.ensureSize();
+        this.ensureChrome();
+
+        const g = this.g;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, this.pixelSize, this.pixelSize);
+        g.drawImage(this.chromeCanvas, 0, 0);
+
+        g.setTransform(this.pixelSize / VIRTUAL, 0, 0, this.pixelSize / VIRTUAL, 0, 0);
+        g.save();
+        g.translate(CENTER, CENTER);
+
+        const rel = this.core.describeRelationship();
+        const charge = this.core.charge;
+        const motion = this.res.reducedMotion ? 0 : 1;
+        const pts = RING_RADII.map((r, i) => ({
+          x: Math.sin(this.core.angles[i]) * r,
+          y: -Math.cos(this.core.angles[i]) * r,
+        }));
+        const totalLight = (this.core.lights[0] + this.core.lights[1] + this.core.lights[2]) / 3;
+
+        // Harmonic correspondence triangle
+        g.strokeStyle = this.core.color(1, 0.16 + totalLight * 0.28 + charge * 0.35, 76);
+        g.lineWidth = 1 + charge * 0.8;
+        g.beginPath();
+        g.moveTo(pts[0].x, pts[0].y);
+        g.lineTo(pts[1].x, pts[1].y);
+        g.lineTo(pts[2].x, pts[2].y);
+        g.closePath();
+        g.stroke();
+
+        // Standing-wave geometry
+        if (totalLight > 0.05 || charge > 0.02 || this.res.burstGlow > 0.02) {
+          const alpha = Math.min(0.46, totalLight * 0.18 + charge * 0.34 + this.res.burstGlow * 0.26);
+          const rad = 36 + (1 - rel.tension) * 20 + charge * 18;
+          g.strokeStyle = this.core.color(0, alpha, 78);
+          g.lineWidth = 0.9;
+          g.beginPath();
+          for (let k = 0; k <= 72; k++) {
+            const t = (k / 72) * TAU;
+            const wave = Math.cos(t * rel.symmetry + now * 0.0007 * motion) * (4 + rel.tension * 7);
+            const rr = rad + wave;
+            k ? g.lineTo(Math.cos(t) * rr, Math.sin(t) * rr) : g.moveTo(Math.cos(t) * rr, Math.sin(t) * rr);
+          }
+          g.stroke();
+        }
+
+        // Dynamic rings, spirals, dots
+        for (let i = 0; i < 3; i++) {
+          const r = RING_RADII[i];
+          const light = this.core.lights[i];
+          g.strokeStyle = this.core.color(i, 0.5 + light * 0.46, 70);
+          g.lineWidth = 1.1 + light * 1.4;
+          g.beginPath(); g.arc(0, 0, r + 10, 0, TAU); g.stroke();
+          g.beginPath(); g.arc(0, 0, r - 10, 0, TAU); g.stroke();
+
+          g.strokeStyle = this.core.color(i, 0.15 + light * 0.25 + charge * 0.35, 72);
+          g.lineWidth = 0.95;
+          g.beginPath();
+          const spin = now * 0.00035 * motion;
+          for (let k = 0; k < 64; k++) {
+            const t = k / 63;
+            const a = t * TAU * 1.35 + this.core.angles[i] + spin;
+            const rad = (r - 12) * (1 - t * (this.core.corePointerId !== null ? 0.95 : 0.68));
+            k ? g.lineTo(Math.cos(a) * rad, Math.sin(a) * rad) : g.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          g.stroke();
+
+          if (this.core.corePointerId !== null && !this.res.reducedMotion) {
+            g.fillStyle = this.core.color(i, 0.72, 78);
+            for (let j = 0; j < 7; j++) {
+              const t = (now * 0.001 + j / 7) % 1;
+              const a = t * 4.5 + j * 2.1 + this.core.angles[i];
+              const rr = r * (1 - t);
+              g.beginPath();
+              g.arc(Math.cos(a) * rr, Math.sin(a) * rr, 1.5 + t * 1.2, 0, TAU);
+              g.fill();
+            }
+          }
+
+          const pt = pts[i];
+          const dotR = 6.2 + light * 2.4;
+          g.fillStyle = this.core.color(i, 0.22 + light * 0.24, 72);
+          g.beginPath(); g.arc(pt.x, pt.y, dotR * 2.15, 0, TAU); g.fill();
+          g.fillStyle = this.core.color(i, 1, 72 + light * 12);
+          g.beginPath(); g.arc(pt.x, pt.y, dotR, 0, TAU); g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.78)';
+          g.beginPath(); g.arc(pt.x, pt.y, dotR * 0.34, 0, TAU); g.fill();
+        }
+
+        // Vibrating plucked harp strings
+        for (const s of this.res.strings) {
+          const p = s.age / s.life;
+          const fade = Math.pow(1 - p, 1.6);
+          const cos = Math.cos(s.angle), sin = Math.sin(s.angle);
+          const chordOffset = (s.offset - 2) * 5;
+          const amp = (1 - p) * 6.5 * Math.sin(s.age * 42 + s.phase) * (this.res.reducedMotion ? 0.2 : 1);
+          g.strokeStyle = `hsla(${s.hue}, 95%, 80%, ${fade * 0.9})`;
+          g.lineWidth = 1.4 * fade + 0.5;
+          g.beginPath();
+          for (let k = 0; k <= 24; k++) {
+            const u = (k / 24) * 2 - 1;
+            const lx = u * 46;
+            const ly = chordOffset + amp * Math.cos(u * Math.PI * 0.5);
+            const x = lx * cos - ly * sin, y = lx * sin + ly * cos;
+            k ? g.lineTo(x, y) : g.moveTo(x, y);
+          }
+          g.stroke();
+        }
+
+        // Articulation waves
+        for (const w of this.res.waves) {
+          const p = w.age / w.life;
+          const fade = Math.pow(1 - p, 1.4);
+          g.strokeStyle = `hsla(${w.hue}, 95%, 78%, ${fade * 0.85})`;
+          g.lineWidth = 1.4 * fade + 0.4;
+          if (w.kind === 'strum') {
+            const dir = w.reverse ? -1 : 1;
+            for (let k = 0; k < 5; k++) {
+              const rr = RING_RADII[0] - k * 5.5;
+              const start = w.angle - Math.PI / 2 + dir * (w.age * 2.7 - k * 0.22);
+              g.beginPath(); g.arc(0, 0, rr, start, start + 1.05); g.stroke();
+            }
+          } else if (w.kind === 'chime') {
+            const sides = Math.max(3, Math.min(8, w.sides || 6));
+            const rr = 28 + p * (w.bloom ? 112 : 90);
+            g.beginPath();
+            for (let k = 0; k <= sides; k++) {
+              const a = (k * TAU) / sides + w.angle + p * 0.35;
+              k ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+            }
+            g.stroke();
+          } else {
+            g.beginPath(); g.arc(0, 0, 14 + p * 74, 0, TAU); g.stroke();
+          }
+        }
+
+        // Jump-trail comet arcs (instant tap-to-jump feedback)
+        for (const jt of this.res.jumpTrails) {
+          const p = jt.age / jt.life;
+          const fade = Math.pow(1 - p, 1.5);
+          const rr = RING_RADII[jt.ring];
+          const a0 = jt.from - Math.PI / 2;
+          const a1 = jt.to - Math.PI / 2;
+          const ccw = a1 < a0;
+          g.strokeStyle = `hsla(${jt.hue}, 96%, 82%, ${fade * 0.9})`;
+          g.lineWidth = 2.6 * fade + 0.8;
+          g.beginPath();
+          g.arc(0, 0, rr, a0, a1, ccw);
+          g.stroke();
+        }
+
+        // Bespoke world manifestation sculptures
+        for (const s of this.res.sculptures) this.drawSculpture(g, s);
+
+        // Foreground manifestation particles
+        for (const pt of this.res.particles) {
+          g.strokeStyle = `hsla(${pt.hue}, 95%, 78%, ${pt.life * 0.88})`;
+          g.lineWidth = Math.max(0.6, pt.size * pt.life);
+          g.beginPath();
+          g.moveTo(pt.x - pt.vx * 0.036, pt.y - pt.vy * 0.036);
+          g.lineTo(pt.x, pt.y);
+          g.stroke();
+        }
+
+        // Central Resonance Core
+        const coreR = 9.5 + charge * 5.5 + this.res.burstGlow * 4;
+        const haloR = 26 + charge * 26 + this.res.burstGlow * 32;
+        const halo = g.createRadialGradient(0, 0, coreR * 0.35, 0, 0, haloR);
+        halo.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+        halo.addColorStop(0.28, this.core.color(1, 0.34 + charge * 0.36 + this.res.burstGlow * 0.3, 82));
+        halo.addColorStop(1, 'rgba(200, 210, 255, 0)');
+        g.fillStyle = halo;
+        g.beginPath(); g.arc(0, 0, haloR, 0, TAU); g.fill();
+        g.fillStyle = '#ffffff';
+        g.beginPath(); g.arc(0, 0, coreR, 0, TAU); g.fill();
+        g.restore();
+
+        // Cached DOM updates (zero idle writes)
+        const noteText =
+          this.core.corePointerId !== null
+            ? 'CONVERGING RESONANCE'
+            : now < this.core.statusUntil
+              ? this.core.status
+              : `${this.core.world.name.toUpperCase()} · ${[0, 1, 2].map((i) => this.core.noteName(i)).join(' · ')}`;
+        if (noteText !== this.core.lastNoteLabel) {
+          this.core.lastNoteLabel = noteText;
+          this.notesEl.textContent = noteText;
+        }
+        const relText = `${this.core.world.worldTitle} · ${rel.label}`;
+        if (relText !== this.core.lastRelationLabel) {
+          this.core.lastRelationLabel = relText;
+          this.relationEl.textContent = relText;
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 9. ComposerInteraction — instant tap-to-jump-and-play, hold & glide,
+    //    multitouch, timestamp inertia, haptics & keyboard play
+    // ------------------------------------------------------------------
+    class ComposerInteraction {
+      constructor(canvas, core, audio, articulations, worldEnv, bus) {
+        this.canvas = canvas;
+        this.core = core;
+        this.audio = audio;
+        this.art = articulations;
+        this.worldEnv = worldEnv;
+        this.bus = bus;
+        this.pointers = new Map();
+        this.bind();
+      }
+
+      toVirtual(e) {
+        const b = this.canvas.getBoundingClientRect();
+        const x = ((e.clientX - b.left) * VIRTUAL) / (b.width || VIRTUAL) - CENTER;
+        const y = ((e.clientY - b.top) * VIRTUAL) / (b.height || VIRTUAL) - CENTER;
+        return { x, y, r: Math.hypot(x, y), a: Math.atan2(y, x) };
+      }
+
+      haptic(type = 'light') {
+        try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.(type); } catch (_) { /* ignore */ }
+      }
+
+      bind() {
+        const c = this.canvas;
+        c.addEventListener('pointerdown', (e) => {
+          const p = this.toVirtual(e);
+          if (p.r < 28 && this.core.corePointerId === null) {
+            this.core.corePointerId = e.pointerId;
+            this.core.charge = 0.08;
+            this.audio.startDrone();
+            this.haptic('medium');
+            try { c.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            return;
+          }
+          if (p.r < 34 || p.r > 158) return;
+
+          const ring = RING_RADII.reduce(
+            (best, r, j) => (Math.abs(r - p.r) < Math.abs(RING_RADII[best] - p.r) ? j : best),
+            0
+          );
+          for (const existing of this.pointers.values()) {
+            if (existing.ring === ring) return;
+          }
+
+          const currentAngle = this.core.angles[ring];
+          const dotX = Math.sin(currentAngle) * RING_RADII[ring];
+          const dotY = -Math.cos(currentAngle) * RING_RADII[ring];
+          const wasOnDot = Math.hypot(p.x - dotX, p.y - dotY) < 22;
+          const now = performance.now();
+
+          if (!wasOnDot) {
+            const touchClock = Math.atan2(p.x, -p.y);
+            const targetStep = ((Math.round(touchClock / STEP_ANGLE) % STEP_COUNT) + STEP_COUNT) % STEP_COUNT;
+            const curStep = this.core.indexOf(ring);
+            let deltaSteps = targetStep - curStep;
+            if (deltaSteps > STEP_COUNT / 2) deltaSteps -= STEP_COUNT;
+            if (deltaSteps < -STEP_COUNT / 2) deltaSteps += STEP_COUNT;
+            this.core.angles[ring] = (Math.round(currentAngle / STEP_ANGLE) + deltaSteps) * STEP_ANGLE;
+          }
+
+          const entry = {
+            pointerId: e.pointerId, ring, a: p.a, x: p.x, y: p.y,
+            dot: true, holding: true, moved: false, active: true,
+            samples: [{ a: p.a, t: now }],
+          };
+          this.pointers.set(e.pointerId, entry);
+          this.core.vel[ring] = 0;
+          this.core.lights[ring] = 1;
+          try { c.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+
+          if (this.pointers.get(e.pointerId) === entry) {
+            this.haptic('light');
+            this.art.lastGlideAt[ring] = now;
+            if (!wasOnDot) {
+              this.bus.emit('ring:tune', {
+                ring, step: this.core.indexOf(ring), freq: this.core.freq(ring),
+                note: this.core.noteName(ring), speed: 0,
+                fromInertia: false, fromGlide: true, fromJump: true,
+                fromAngle: currentAngle, toAngle: this.core.angles[ring],
+              });
+            }
+            this.art.startHold(ring, entry, false);
+          }
+        });
+
+        c.addEventListener('pointermove', (e) => {
+          const entry = this.pointers.get(e.pointerId);
+          if (!entry) return;
+          const p = this.toVirtual(e);
+          if (!entry.moved && Math.hypot(p.x - entry.x, p.y - entry.y) < 5.5) return;
+          entry.moved = true;
+
+          const now = performance.now();
+          const d = ((p.a - entry.a + Math.PI * 3) % TAU) - Math.PI;
+          const oldIx = this.core.indexOf(entry.ring);
+          this.core.angles[entry.ring] += d;
+          entry.a = p.a;
+
+          entry.samples.push({ a: p.a, t: now });
+          while (entry.samples.length > 4 && now - entry.samples[0].t > 90) entry.samples.shift();
+          const first = entry.samples[0];
+          const dtSec = Math.max(0.012, (now - first.t) / 1000);
+          const span = ((p.a - first.a + Math.PI * 3) % TAU) - Math.PI;
+          this.core.vel[entry.ring] = Math.max(-7.5, Math.min(7.5, span / dtSec));
+
+          this.core.lights[entry.ring] = 1;
+          const newIx = this.core.indexOf(entry.ring);
+          if (newIx !== oldIx) {
+            if (entry.holding) {
+              this.haptic('light');
+              this.art.glideToPitch(entry.ring, entry);
+            }
+            this.bus.emit('ring:tune', {
+              ring: entry.ring, step: newIx, freq: this.core.freq(entry.ring),
+              note: this.core.noteName(entry.ring), speed: Math.abs(this.core.vel[entry.ring]),
+              fromInertia: false, fromGlide: Boolean(entry.holding), fromJump: false,
+            });
+          }
+        });
+
+        const endPointer = (e, canceled = false) => {
+          if (this.core.corePointerId === e.pointerId) {
+            this.core.corePointerId = null;
+            if (canceled) {
+              this.core.charge = 0;
+              this.audio.stopDrone();
+              this.bus.emit('core:cancel', { reason: 'pointer_cancel' });
+            } else {
+              this.art.releaseCore();
+            }
+          }
+          const entry = this.pointers.get(e.pointerId);
+          if (!entry) return;
+          entry.holding = false;
+          entry.active = false;
+          this.art.stopHold(entry.ring);
+          if (canceled || !entry.moved) {
+            this.core.vel[entry.ring] = 0;
+          } else {
+            const age = performance.now() - entry.samples[entry.samples.length - 1].t;
+            if (age > 95) this.core.vel[entry.ring] = 0;
+            if (Math.abs(this.core.vel[entry.ring]) > 2.2) {
+              this.bus.emit('ring:flick', { ring: entry.ring, vel: this.core.vel[entry.ring] });
+            }
+          }
+          this.pointers.delete(e.pointerId);
+        };
+
+        c.addEventListener('pointerup', (e) => endPointer(e, false));
+        c.addEventListener('pointercancel', (e) => endPointer(e, true));
+        c.addEventListener('lostpointercapture', (e) => endPointer(e, true));
+
+        window.addEventListener('keydown', (e) => {
+          if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+          const k = e.key.toLowerCase();
+          if (k === 'm') { this.audio.toggle(); return; }
+          if (k === 'v') { this.worldEnv.setVivid(!this.worldEnv.vivid); return; }
+          if (k === ' ' && e.target === this.canvas) {
+            e.preventDefault();
+            if (this.core.corePointerId === null) {
+              this.core.corePointerId = -1;
+              this.core.charge = 0.08;
+              this.audio.startDrone();
+            }
+            return;
+          }
+          if (k === '1') this.art.playStrum(1, false);
+          else if (k === '2') this.art.playChime(1, false);
+          else if (k === '3') this.art.playHarp(0, 1);
+          else if (k === 'q') this.nudge(0, -1);
+          else if (k === 'e') this.nudge(0, 1);
+          else if (k === 'a') this.nudge(1, -1);
+          else if (k === 'd') this.nudge(1, 1);
+          else if (k === 'z') this.nudge(2, -1);
+          else if (k === 'c') this.nudge(2, 1);
+          else if (k === 'arrowright') this.core.setWorld(this.core.mode + 1);
+          else if (k === 'arrowleft') this.core.setWorld(this.core.mode - 1);
+        });
+        window.addEventListener('keyup', (e) => {
+          if (e.key === ' ' && this.core.corePointerId === -1) {
+            this.core.corePointerId = null;
+            this.art.releaseCore();
+          }
+        });
+      }
+
+      nudge(ring, delta) {
+        this.core.angles[ring] = (this.core.indexOf(ring) + delta) * STEP_ANGLE;
+        this.core.vel[ring] = 0;
+        this.core.lights[ring] = 1;
+        this.bus.emit('ring:tune', {
+          ring, step: this.core.indexOf(ring), freq: this.core.freq(ring),
+          note: this.core.noteName(ring), speed: 0,
+          fromInertia: false, fromGlide: false, fromJump: false,
+        });
+      }
+
+      clearAll() {
+        const hadCore = this.core.corePointerId !== null;
+        this.art.stopAll();
+        this.audio.stopDrone();
+        this.core.corePointerId = null;
+        this.core.charge = 0;
+        if (hadCore) this.bus.emit('core:cancel', { reason: 'lifecycle' });
+        for (const entry of this.pointers.values()) {
+          entry.holding = false;
+          entry.active = false;
+        }
+        this.pointers.clear();
+        this.core.vel.fill(0);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 10. PerformanceMonitor — gently scales ambient density if FPS drops
+    // ------------------------------------------------------------------
+    class PerformanceMonitor {
+      constructor(worldEnv) {
+        this.worldEnv = worldEnv;
+        this.acc = 0;
+        this.frames = 0;
+      }
+      record(dtSec) {
+        this.acc += dtSec;
+        this.frames++;
+        if (this.acc >= 1.5) {
+          const avgMs = (this.acc / this.frames) * 1000;
+          if (avgMs > 28) this.worldEnv.ecoScale = Math.max(0.45, this.worldEnv.ecoScale - 0.15);
+          else if (avgMs < 19) this.worldEnv.ecoScale = Math.min(1, this.worldEnv.ecoScale + 0.08);
+          document.body?.classList?.toggle?.('eco-blur', this.worldEnv.ecoScale < 0.75);
+          this.acc = 0;
+          this.frames = 0;
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 11. LifecycleManager & Application Bootstrap
+    // ------------------------------------------------------------------
+    const bus = new EventBridge();
+    const core = new ComposerCore(HarmonicWorlds, bus);
+    const audio = new ComposerAudio(core, bus);
+    const articulations = new ArticulationEngine(core, audio, bus);
+    const worldEnv = new WorldEnvironment(document.getElementById('world-bg'), core, bus);
+    const resonance = new ResonanceEngine(core, bus);
+    const perfMon = new PerformanceMonitor(worldEnv);
+    const canvas = document.getElementById('dial');
+    const soundBtn = document.getElementById('sound');
+    const intensityBtn = document.getElementById('intensity');
+    const subtitleEl = document.getElementById('world-subtitle');
+    const modesEl = document.getElementById('modes');
+    const view = new ComposerView(
+      canvas, core, resonance,
+      document.getElementById('notes'),
+      document.getElementById('relation')
+    );
+    const interaction = new ComposerInteraction(canvas, core, audio, articulations, worldEnv, bus);
+
+    bus.on('ring:tune', (e) => {
+      if (!e.fromGlide) articulations.playTuneWhisper(e.ring, e.speed, e.fromInertia);
+    });
+    bus.on('core:charge', (e) => audio.updateDrone(e.charge));
+    bus.on('world:change', (e) => {
+      subtitleEl.textContent = `${e.world.worldTitle} · Revision 010`;
+      audio.crossfadeWorldSpace(e.world, false);
+      audio.updateAmbientBed(worldEnv.vivid);
+      renderWorldButtons();
+      if (audio.on) audio.playStack(core.freq(1), e.world.timbre.chime, 0, 0, 0.68);
+    });
+    bus.on('audio:state', (e) => {
+      if (!e.on) articulations.stopAll();
+      audio.updateAmbientBed(e.on && worldEnv.vivid);
+      soundBtn.setAttribute('aria-pressed', String(e.on));
+      soundBtn.setAttribute('data-audio-state', e.state || (e.on ? 'running' : 'off'));
+      soundBtn.textContent = !e.available ? 'Audio unavailable' : e.on ? '♫ Sound on' : '♫ Sound off';
+    });
+    bus.on('audio:resumed', () => {
+      if (audio.on && !audio.paused && worldEnv.vivid) audio.updateAmbientBed(true);
+    });
+    bus.on('env:intensity', (e) => {
+      audio.updateAmbientBed(e.vivid);
+      intensityBtn.setAttribute('aria-pressed', String(e.vivid));
+      intensityBtn.textContent = e.vivid ? 'Vivid' : 'Quiet';
+    });
+
+    function renderWorldButtons() {
+      modesEl.replaceChildren();
+      HarmonicWorlds.forEach((w, idx) => {
+        const b = document.createElement('button');
+        const active = idx === core.mode;
+        b.type = 'button';
+        b.className = 'world-btn';
+        b.setAttribute('aria-pressed', String(active));
+        b.style.cssText = `
+          border: 1px solid hsla(${w.hues[0]}, 70%, 64%, ${active ? 0.94 : 0.28});
+          background: hsla(${w.hues[0]}, 58%, 34%, ${active ? 0.34 : 0.14});
+          color: hsl(${w.hues[0]}, 82%, ${active ? 88 : 80}%);
+          box-shadow: ${active ? `0 0 20px hsla(${w.hues[0]}, 78%, 62%, 0.24)` : 'none'};
+        `;
+        const title = document.createTextNode(w.name);
+        const tag = document.createElement('span');
+        tag.textContent = w.tag;
+        b.appendChild(title);
+        b.appendChild(tag);
+        b.onclick = () => {
+          const changed = core.setWorld(idx);
+          if (!changed && audio.on) audio.playStack(core.freq(1), w.timbre.chime, 0, 0, 0.68);
+        };
+        modesEl.appendChild(b);
+      });
+    }
+
+    soundBtn.onclick = () => audio.toggle();
+    intensityBtn.onclick = () => worldEnv.setVivid(!worldEnv.vivid);
+    renderWorldButtons();
+
+    let frameId = 0, last = performance.now(), paused = false;
+    function tick(now) {
+      if (paused) return;
+      const dt = Math.min(0.04, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      perfMon.record(dt);
+      const activeRings = [false, false, false];
+      for (const entry of interaction.pointers.values()) activeRings[entry.ring] = true;
+      core.stepPhysics(dt, activeRings);
+      worldEnv.step(dt);
+      resonance.step(dt);
+      worldEnv.render();
+      view.render(now);
+      frameId = requestAnimationFrame(tick);
+    }
+
+    function setPaused(next) {
+      if (paused === next) return;
+      paused = next;
+      if (paused) {
+        cancelAnimationFrame(frameId);
+        interaction.clearAll();
+      } else {
+        last = performance.now();
+        frameId = requestAnimationFrame(tick);
+      }
+      audio.setPaused(paused);
+      bus.emit('lifecycle:pause', { paused });
+    }
+
+    document.addEventListener('visibilitychange', () => setPaused(document.hidden));
+    window.addEventListener('pagehide', () => setPaused(true));
+    window.addEventListener('pageshow', () => setPaused(document.hidden));
+    window.addEventListener('blur', () => interaction.clearAll());
+
+    window.__COMPOSER_REV10__ = {
+      version: '010',
+      ringNames: RING_NAMES,
+      bus, core, audio, articulations, worldEnv, resonance, perfMon,
+      getActivePointerCount: () => interaction.pointers.size,
+      getActiveTimerCount: () => articulations.timers.size,
+    };
+
+    frameId = requestAnimationFrame(tick);
+  })();
+  </script>
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+  <script src="laboratory-navigation.js" defer></script>
+</body>
+</html>

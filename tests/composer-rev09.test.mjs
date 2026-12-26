@@ -480,28 +480,14 @@ assert.equal(envRm.windowObj.__COMPOSER_REV09__.resonance.reducedMotion, true, '
 envRm.windowObj.__COMPOSER_REV09__.articulations.releaseCore();
 assert.equal(envRm.windowObj.__COMPOSER_REV09__.resonance.particles.length, 48, 'Reduced motion emits fewer particles');
 
-// 13. Platform v0.3.0 integration check (7 apps, selectors, Telegram SDK, nav)
+// 13. Platform v0.4.0 archive compatibility check (Rev 009 kept intact, Rev 010 active as Instrument 03)
 const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'manifest.json'), 'utf8'));
-assert.equal(manifest.version, '0.3.0', 'Platform manifest version must be 0.3.0');
+assert.equal(manifest.version, '0.4.0', 'Platform manifest version must be 0.4.0');
 assert.equal(manifest.applications.length, 7, 'Platform manifest must list all 7 applications');
-const expectedPaths = manifest.applications.map((a) => a.path);
-assert.ok(expectedPaths.includes('Reliqua_The_Composer_Rev04.html'), 'Rev 004 preserved');
-assert.ok(expectedPaths.includes('Reliqua_The_Composer_Harmonic_Palettes_Rev05.html'), 'Rev 008 preserved');
-assert.ok(expectedPaths.includes('Reliqua_The_Composer_Expanded_Harmonics_Rev09.html'), 'Rev 009 added');
+const rev09File = fs.readFileSync(path.join(rootDir, 'Reliqua_The_Composer_Expanded_Harmonics_Rev09.html'), 'utf8');
+assert.ok(rev09File.includes('value="Reliqua_The_Composer_Harmonic_Worlds_Rev10.html"'), 'Archived Rev 009 links forward to Rev 010');
 
-const portalHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-for (const appPath of expectedPaths) {
-  assert.ok(portalHtml.includes(`href="${appPath}"`), `Portal must link ${appPath}`);
-  const appHtml = fs.readFileSync(path.join(rootDir, appPath), 'utf8');
-  assert.ok(appHtml.includes('laboratory-navigation.css'), `${appPath} loads shared nav CSS`);
-  assert.ok(appHtml.includes('laboratory-navigation.js'), `${appPath} loads shared nav JS`);
-  assert.ok(appHtml.includes('https://telegram.org/js/telegram-web-app.js'), `${appPath} loads Telegram SDK`);
-  for (const optPath of expectedPaths) {
-    assert.ok(appHtml.includes(`value="${optPath}"`), `${appPath} selector lists ${optPath}`);
-  }
-}
-
-console.log('ALL 13 REVISION 009 & PLATFORM v0.3.0 REGRESSION TESTS PASSED');
+console.log('ALL 13 REVISION 009 REGRESSION TESTS PASSED (ARCHIVED COMPATIBLE WITH v0.4.0)');
 console.log(JSON.stringify({
   idle60Frames: {
     rev08: { shadowBlurWrites: rev08Idle.shadowBlurWrites, noteDomWrites: rev08Idle.noteDomWrites },

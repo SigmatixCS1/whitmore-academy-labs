@@ -2,7 +2,7 @@
 
 A static collection of seven fictional Whitmore Academy laboratories and arcane instruments. No build step or framework is required; the official Telegram Web App SDK is used only for its optional native BackButton integration.
 
-## Platform release 0.3.0
+## Platform release 0.4.0
 
 All seven applications provide a portal return link and a direct application selector, with the current application identified in the selector. Navigation stays in the current window and works independently of Telegram; loading the optional SDK does not block it. In Telegram, the official Web App SDK BackButton also returns to the portal and is hidden on the portal itself. Application revision numbers are tracked independently.
 
@@ -21,13 +21,13 @@ All seven applications provide a portal return link and a direct application sel
 |---|---|---|
 | The Composer — Chromatic Resonance | 004 | `Reliqua_The_Composer_Rev04.html` |
 | The Composer — Harmonic Palettes | 008 | `Reliqua_The_Composer_Harmonic_Palettes_Rev05.html` |
-| The Composer — Expanded Harmonics | 009 | `Reliqua_The_Composer_Expanded_Harmonics_Rev09.html` |
+| The Composer — Harmonic Worlds | 010 | `Reliqua_The_Composer_Harmonic_Worlds_Rev10.html` |
 
 All three Composer instruments retain their supplied scales, palettes, audio synthesis, ring and core interactions, and visual effects. Platform integration adds the shared navigation and Telegram SDK, viewport safe-area spacing, 44px button targets, and canvas overscroll containment. Animation and audio are paused while an instrument is hidden or being left; active touches, sustained hold timers, drones, and core holds are canceled. Animation and previously enabled audio resume when the instrument is visible again without restarting stopped playback.
 
 Harmonic Palettes — Harp Resonance · Revision 008 retains the existing `Rev05.html` URL. Tap the outer and middle ring dots for Strum and Chime; tap the inner ring dot for a plucked harp note or hold it for a continuous ascending/descending harp arpeggio. Drag a ring to tune it and press the core to manifest resonance.
 
-Expanded Harmonics — Revision 009 is added as a separate third instrument alongside Revisions 004 and 008. It features six distinct modal/pentatonic palettes with procedural spatial reverb and master compression, ten playable pitch positions per ring (0–9), instant tap-to-jump-and-play across all three rings, live hold-and-glide articulation, sustained Strum cascades, Chime overtone blooms, continuous Harp arpeggios, converging Resonance Core audio, harmonic correspondence geometry, cached high-DPI rendering, keyboard controls, and reduced-motion support.
+Harmonic Worlds — Revision 010 supersedes Expanded Harmonics (Revision 009) as the main harmonic instrument (`INSTRUMENT 03`). It combines six distinct modal/pentatonic musical worlds with full-bleed reactive environments, procedural ambient floor beds tied to `Vivid`/`Quiet`, instant tap-to-jump-and-play with luminous jump-trail arcs, world-tuned portamento hold-and-glide, sustained Strum/Chime/Harp articulations, converging Resonance Core audio, six bespoke manifestation sculptures, A/B crossfading `ConvolverNode` reverb, priority voice-stealing, fast brickwall ceiling limiting, cached high-DPI rendering, keyboard controls, and reduced-motion support. `Reliqua_The_Composer_Expanded_Harmonics_Rev09.html` remains in the repository as an unlisted archival baseline for link compatibility.
 
 The central entry point is [`index.html`](index.html). [`manifest.json`](manifest.json) provides a machine-readable application registry.
 
