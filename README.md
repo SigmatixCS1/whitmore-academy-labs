@@ -2,7 +2,7 @@
 
 A static collection of seven fictional Whitmore Academy laboratories and arcane instruments. No build step or framework is required; the official Telegram Web App SDK is used only for its optional native BackButton integration.
 
-## Platform release 0.4.0
+## Platform release 0.5.0
 
 All seven applications provide a portal return link and a direct application selector, with the current application identified in the selector. Navigation stays in the current window and works independently of Telegram; loading the optional SDK does not block it. In Telegram, the official Web App SDK BackButton also returns to the portal and is hidden on the portal itself. Application revision numbers are tracked independently.
 
@@ -11,9 +11,9 @@ All seven applications provide a portal return link and a direct application sel
 | Laboratory | Revision | File |
 |---|---|---|
 | Anomalous Composition | 03 | `Whitmore_Anomalous_Composition_Rev03.html` |
-| Arcane Composition Lab | 02 | `Whitmore_Arcane_Composition_Lab_Rev02.html` |
+| Arcane Composition Lab | 03 | `Whitmore_Arcane_Composition_Lab_Rev03.html` |
 | Threshold Construction Lab | 04 | `Whitmore_Threshold_Lab_Revision_04.html` |
-| The Witches Three | Prototype | `Whitmore_Witches_Three_Laboratory.html` |
+| The Witches Three | 02 | `Whitmore_Witches_Three_Laboratory.html` |
 
 ## Arcane Instruments
 
@@ -27,7 +27,9 @@ All three Composer instruments retain their supplied scales, palettes, audio syn
 
 Harmonic Palettes — Harp Resonance · Revision 008 retains the existing `Rev05.html` URL. Tap the outer and middle ring dots for Strum and Chime; tap the inner ring dot for a plucked harp note or hold it for a continuous ascending/descending harp arpeggio. Drag a ring to tune it and press the core to manifest resonance.
 
-Harmonic Worlds — Revision 010 supersedes Expanded Harmonics (Revision 009) as the main harmonic instrument (`INSTRUMENT 03`). It combines six distinct modal/pentatonic musical worlds with full-bleed reactive environments, procedural ambient floor beds tied to `Vivid`/`Quiet`, instant tap-to-jump-and-play with luminous jump-trail arcs, world-tuned portamento hold-and-glide, sustained Strum/Chime/Harp articulations, converging Resonance Core audio, six bespoke manifestation sculptures, A/B crossfading `ConvolverNode` reverb, priority voice-stealing, fast brickwall ceiling limiting, cached high-DPI rendering, keyboard controls, and reduced-motion support. `Reliqua_The_Composer_Expanded_Harmonics_Rev09.html` remains in the repository as an unlisted archival baseline for link compatibility.
+Harmonic Worlds — Revision 010 supersedes Expanded Harmonics (Revision 009) as the main harmonic instrument (`INSTRUMENT 03`). It combines six distinct modal/pentatonic musical worlds with full-bleed reactive environments, procedural ambient floor beds tied to `Vivid`/`Quiet`, instant tap-to-jump-and-play with luminous jump-trail arcs, world-tuned portamento hold-and-glide, sustained Strum/Chime/Harp articulations, converging Resonance Core audio, six bespoke manifestation sculptures, A/B crossfading `ConvolverNode` reverb, priority voice-stealing, fast brickwall ceiling limiting, cached high-DPI rendering, keyboard controls, reduced-motion support, and cross-app `#world=...&rings=...&bp=...` preset loading. `Reliqua_The_Composer_Expanded_Harmonics_Rev09.html` remains in the repository as an unlisted archival baseline for link compatibility.
+
+Platform `0.5.0` connects **Arcane Composition Lab — Revision 03** (`LABORATORY 01`, with spin-dial multi-axis blending, Read vs. Release fields, Spell Data Sheets, AI reading/deconstruction prompts, and live Harmonic Worlds translation), **The Witches Three — Revision 02** (`LABORATORY 04`, keeping `Whitmore_Witches_Three_Laboratory.html`, adding draggable Laura/Mara orbits, radial Heather channeling, feedback coupling, and `WA3-...` blueprint deconstruction), and **Harmonic Worlds — Revision 010** (`#world=...&rings=...&bp=...` loader). `Whitmore_Arcane_Composition_Lab_Rev02.html` remains as an unlisted archival file for link compatibility.
 
 The central entry point is [`index.html`](index.html). [`manifest.json`](manifest.json) provides a machine-readable application registry.
 

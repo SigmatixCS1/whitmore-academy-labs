@@ -216,9 +216,9 @@
         <span>Laboratory or instrument</span>
         <select data-laboratory-selector aria-label="Choose a laboratory or instrument">
           <option value="Whitmore_Anomalous_Composition_Rev03.html">Anomalous Composition</option>
-          <option value="Whitmore_Arcane_Composition_Lab_Rev02.html">Arcane Composition Lab</option>
+          <option value="Whitmore_Arcane_Composition_Lab_Rev03.html">Arcane Composition Lab · Rev 03</option>
           <option value="Whitmore_Threshold_Lab_Revision_04.html">Threshold Construction Lab</option>
-          <option value="Whitmore_Witches_Three_Laboratory.html">The Witches Three</option>
+          <option value="Whitmore_Witches_Three_Laboratory.html">The Witches Three · Rev 02</option>
           <option value="Reliqua_The_Composer_Rev04.html">The Composer — Chromatic Resonance · Rev 004</option>
           <option value="Reliqua_The_Composer_Harmonic_Palettes_Rev05.html">The Composer — Harmonic Palettes · Rev 008</option>
           <option value="Reliqua_The_Composer_Harmonic_Worlds_Rev10.html" selected aria-current="page">Current · The Composer — Harmonic Worlds · Rev 010</option>
@@ -2369,10 +2369,67 @@
     window.addEventListener('pageshow', () => setPaused(document.hidden));
     window.addEventListener('blur', () => interaction.clearAll());
 
+    // Cross-app preset loader: accepts #world=<id>&rings=<a>,<b>,<c>&bp=<WA3-...>
+    function applyPresetFromHash(hashOverride) {
+      const raw = String(hashOverride !== undefined ? hashOverride : (window.location?.hash || '')).replace(/^#/, '');
+      if (!raw || !raw.includes('=')) return null;
+      let params;
+      try {
+        params = new URLSearchParams(raw);
+      } catch (_) {
+        return null;
+      }
+      const worldParam = (params.get('world') || '').trim().toLowerCase();
+      const ringsParam = (params.get('rings') || '').trim();
+      const bpParam = (params.get('bp') || '').trim();
+      let applied = false;
+      let appliedWorld = core.world.id;
+      let appliedRings = [core.indexOf(0), core.indexOf(1), core.indexOf(2)];
+
+      if (worldParam) {
+        const idx = HarmonicWorlds.findIndex((w) => w.id === worldParam);
+        if (idx !== -1) {
+          core.setWorld(idx);
+          appliedWorld = HarmonicWorlds[idx].id;
+          applied = true;
+        }
+      }
+
+      if (ringsParam) {
+        const parts = ringsParam.split(',').map((v) => Number(v.trim()));
+        if (parts.length === 3 && parts.every((v) => Number.isInteger(v) && v >= 0 && v < STEP_COUNT)) {
+          parts.forEach((step, r) => {
+            const fromAngle = core.angles[r];
+            const toAngle = step * STEP_ANGLE;
+            core.angles[r] = toAngle;
+            core.vel[r] = 0;
+            core.lights[r] = 1;
+            bus.emit('ring:tune', {
+              ring: r, step, freq: core.freq(r), note: core.noteName(r),
+              speed: 0, fromInertia: false, fromGlide: true, fromJump: true,
+              fromAngle, toAngle,
+            });
+          });
+          appliedRings = parts;
+          applied = true;
+        }
+      }
+
+      if (!applied) return null;
+      const label = bpParam ? `LOADED ${bpParam.toUpperCase()}` : 'SPELL PRESET LOADED';
+      core.setStatus(label, 2200);
+      bus.emit('preset:loaded', { worldId: appliedWorld, rings: appliedRings, blueprint: bpParam || null });
+      return { worldId: appliedWorld, rings: appliedRings, blueprint: bpParam || null };
+    }
+
+    applyPresetFromHash();
+    window.addEventListener('hashchange', () => applyPresetFromHash());
+
     window.__COMPOSER_REV10__ = {
       version: '010',
       ringNames: RING_NAMES,
       bus, core, audio, articulations, worldEnv, resonance, perfMon,
+      applyPresetFromHash,
       getActivePointerCount: () => interaction.pointers.size,
       getActiveTimerCount: () => articulations.timers.size,
     };

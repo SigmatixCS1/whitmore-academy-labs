@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "Whitmore Academy Laboratories",
   "project": "Reverse Mirror",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "portal": "index.html",
   "applications": [
     {
@@ -18,10 +18,10 @@
       "id": "arcane-composition",
       "category": "Academic Laboratories",
       "title": "Arcane Composition Lab",
-      "description": "Elemental composition apparatus for modeling vessel architecture, structural stability, and control demand.",
-      "revision": "02",
-      "revisionLabel": "Revision 02",
-      "path": "Whitmore_Arcane_Composition_Lab_Rev02.html"
+      "description": "Spin-dial spell composer with multi-axis aspect blending, Read vs. Release fields, three-group measurements, Spell Data Sheets, AI reading prompts, and Harmonic Worlds note translation.",
+      "revision": "03",
+      "revisionLabel": "Revision 03",
+      "path": "Whitmore_Arcane_Composition_Lab_Rev03.html"
     },
     {
       "id": "threshold-construction",
@@ -36,9 +36,9 @@
       "id": "witches-three",
       "category": "Academic Laboratories",
       "title": "The Witches Three",
-      "description": "Coven-symbiosis apparatus for modeling the Laura, Heather, and Mara arcane channels.",
-      "revision": null,
-      "revisionLabel": "Prototype apparatus",
+      "description": "Interactive coven-symbiosis apparatus with draggable Laura/Mara register orbits, radial Heather channeling, feedback coupling, and WA3 blueprint deconstruction.",
+      "revision": "02",
+      "revisionLabel": "Revision 02 · Interactive Vessel",
       "path": "Whitmore_Witches_Three_Laboratory.html"
     },
     {
@@ -63,7 +63,7 @@
       "id": "composer-harmonic-worlds",
       "category": "Arcane Instruments",
       "title": "The Composer — Harmonic Worlds",
-      "description": "The main three-ring harmonic instrument featuring six distinct musical worlds, living audiovisual environments, procedural ambient sound beds, instant tap-to-jump play, portamento hold-and-glide, A/B crossfading reverb, priority voice-stealing, and bespoke manifestation sculptures.",
+      "description": "The main three-ring harmonic instrument featuring six distinct musical worlds, living audiovisual environments, procedural ambient sound beds, instant tap-to-jump play, portamento hold-and-glide, A/B crossfading reverb, priority voice-stealing, bespoke manifestation sculptures, and cross-app #world/#rings preset loading.",
       "revision": "010",
       "revisionLabel": "Revision 010",
       "path": "Reliqua_The_Composer_Harmonic_Worlds_Rev10.html"

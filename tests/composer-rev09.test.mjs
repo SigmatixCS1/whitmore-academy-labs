@@ -480,14 +480,14 @@ assert.equal(envRm.windowObj.__COMPOSER_REV09__.resonance.reducedMotion, true, '
 envRm.windowObj.__COMPOSER_REV09__.articulations.releaseCore();
 assert.equal(envRm.windowObj.__COMPOSER_REV09__.resonance.particles.length, 48, 'Reduced motion emits fewer particles');
 
-// 13. Platform v0.4.0 archive compatibility check (Rev 009 kept intact, Rev 010 active as Instrument 03)
+// 13. Platform v0.5.0 archive compatibility check (Rev 009 kept intact, Rev 010 active as Instrument 03)
 const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'manifest.json'), 'utf8'));
-assert.equal(manifest.version, '0.4.0', 'Platform manifest version must be 0.4.0');
+assert.equal(manifest.version, '0.5.0', 'Platform manifest version must be 0.5.0');
 assert.equal(manifest.applications.length, 7, 'Platform manifest must list all 7 applications');
 const rev09File = fs.readFileSync(path.join(rootDir, 'Reliqua_The_Composer_Expanded_Harmonics_Rev09.html'), 'utf8');
 assert.ok(rev09File.includes('value="Reliqua_The_Composer_Harmonic_Worlds_Rev10.html"'), 'Archived Rev 009 links forward to Rev 010');
 
-console.log('ALL 13 REVISION 009 REGRESSION TESTS PASSED (ARCHIVED COMPATIBLE WITH v0.4.0)');
+console.log('ALL 13 REVISION 009 REGRESSION TESTS PASSED (ARCHIVED COMPATIBLE WITH v0.5.0)');
 console.log(JSON.stringify({
   idle60Frames: {
     rev08: { shadowBlurWrites: rev08Idle.shadowBlurWrites, noteDomWrites: rev08Idle.noteDomWrites },

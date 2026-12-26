@@ -1,0 +1,2309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0b0a">
+  <title>Arcane Composition Lab — Rev 03 | Whitmore Academy</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0a0c;
+      --panel: rgba(20, 18, 22, 0.8);
+      --line: rgba(188, 162, 114, 0.28);
+      --gold: #d4b982;
+      --read: #78bfff;
+      --release: #f0be67;
+      --mode-accent: var(--read);
+      --mode-rgb: 120, 191, 255;
+      --text: #eee6d7;
+      --muted: #a69d92;
+      --good: #8fd1a6;
+      --warn: #e5b869;
+      --bad: #e17b74;
+    }
+    body[data-phase="release"] {
+      --mode-accent: var(--release);
+      --mode-rgb: 240, 190, 103;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    #world-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      z-index: 0;
+    }
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding:
+        max(14px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(36px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .crest {
+      width: 46px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--gold);
+      border-radius: 7px 7px 20px 20px;
+      color: var(--gold);
+      font-size: 19px;
+      letter-spacing: -2px;
+      background: rgba(18, 16, 19, 0.72);
+      box-shadow: inset 0 0 0 3px #141215, inset 0 0 0 4px rgba(180, 152, 98, 0.45);
+      flex: 0 0 auto;
+    }
+    .brand { min-width: 0; flex: 1 1 180px; }
+    .eyebrow {
+      color: var(--gold);
+      font: 10px/1.2 system-ui, sans-serif;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 3px 0 0;
+      font-weight: 400;
+      font-size: clamp(20px, 3vw, 30px);
+      letter-spacing: 0.02em;
+      line-height: 1.1;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    button, input, select { font: inherit; }
+    button {
+      cursor: pointer;
+      min-height: 44px;
+      padding: 8px 12px;
+      color: var(--text);
+      background: rgba(24, 21, 25, 0.8);
+      border: 1px solid rgba(188, 162, 114, 0.34);
+      border-radius: 9px;
+      font: 12px/1.2 system-ui, sans-serif;
+      letter-spacing: 0.04em;
+      touch-action: manipulation;
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease;
+    }
+    button:hover { border-color: var(--gold); background: rgba(42, 36, 30, 0.9); }
+    button:active { transform: scale(0.97); }
+    button:focus-visible, input:focus-visible, canvas:focus-visible {
+      outline: 2px solid var(--mode-accent);
+      outline-offset: 2px;
+    }
+    .phase-toggle {
+      display: inline-flex;
+      border: 1px solid rgba(var(--mode-rgb), 0.5);
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(14, 14, 18, 0.84);
+    }
+    .phase-toggle button {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      padding: 8px 13px;
+      min-height: 42px;
+    }
+    .phase-toggle button[aria-pressed="true"] {
+      background: rgba(var(--mode-rgb), 0.24);
+      color: #fff;
+      box-shadow: inset 0 -2px 0 var(--mode-accent);
+    }
+    .chip-btn[aria-pressed="true"] {
+      border-color: var(--mode-accent);
+      box-shadow: 0 0 14px rgba(var(--mode-rgb), 0.22);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.95fr);
+      gap: 16px;
+      margin-top: 16px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+    }
+    body.eco-blur .panel,
+    body.eco-blur button {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: rgba(18, 16, 20, 0.94);
+    }
+    .stage-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+    }
+    .dial-wrap {
+      position: relative;
+      width: min(100%, 500px);
+      aspect-ratio: 1;
+    }
+    #dial {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 16px;
+      touch-action: none;
+      overscroll-behavior: contain;
+    }
+    .ring-readout {
+      width: 100%;
+      margin-top: 10px;
+      text-align: center;
+    }
+    #axis-summary {
+      font: 12px/1.4 system-ui, sans-serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--mode-accent);
+      min-height: 18px;
+    }
+    #status-line {
+      font: 10px/1.4 system-ui, sans-serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 3px;
+      min-height: 15px;
+    }
+    .hint {
+      text-align: center;
+      color: #8f8880;
+      font: 11px/1.4 system-ui, sans-serif;
+      margin-top: 6px;
+    }
+    .sliders {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(188, 162, 114, 0.18);
+    }
+    .slider-field label {
+      display: flex;
+      justify-content: space-between;
+      font: 11px/1.3 system-ui, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #d6cbb9;
+      margin-bottom: 4px;
+    }
+    .slider-field output {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--mode-accent);
+      cursor: pointer;
+      min-height: 30px;
+    }
+    .mods {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .mod-btn {
+      padding: 8px 4px;
+      font-size: 11px;
+      min-height: 40px;
+    }
+    .mod-btn[aria-pressed="true"] {
+      border-color: var(--mode-accent);
+      background: rgba(var(--mode-rgb), 0.22);
+      color: #fff;
+    }
+    .stage-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 7px;
+      margin-top: 12px;
+    }
+    .primary {
+      background: rgba(var(--mode-rgb), 0.24);
+      border-color: var(--mode-accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .readouts-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .group-title {
+      margin: 0 0 10px;
+      font: 10px/1.2 system-ui, sans-serif;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .group-title span {
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+    }
+    .metric-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font: 12px/1.25 system-ui, sans-serif;
+      color: #ddd2c1;
+    }
+    .metric-line output {
+      font-variant-numeric: tabular-nums;
+      color: var(--gold);
+    }
+    .meter {
+      height: 5px;
+      margin-top: 6px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .meter i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--gold);
+      transition: width 0.22s ease, background-color 0.22s ease;
+    }
+    .archetype-card {
+      border-color: rgba(var(--mode-rgb), 0.42);
+    }
+    .archetype-name {
+      margin: 2px 0 4px;
+      font-size: clamp(20px, 2.5vw, 25px);
+      font-weight: 400;
+      color: #f6eedf;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .tag-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font: 10px/1.2 system-ui, sans-serif;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border: 1px solid rgba(188, 162, 114, 0.38);
+      color: var(--gold);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .tag-pill.phase { border-color: rgba(var(--mode-rgb), 0.6); color: var(--mode-accent); }
+    .tag-pill.bad { border-color: rgba(225, 123, 116, 0.6); color: var(--bad); }
+    .tag-pill.good { border-color: rgba(143, 209, 166, 0.6); color: var(--good); }
+    #apparatus-note {
+      margin: 6px 0 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #c8bfb0;
+    }
+    .blueprint-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .blueprint-row input {
+      flex: 1 1 140px;
+      min-width: 0;
+      min-height: 38px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(188, 162, 114, 0.3);
+      background: rgba(10, 10, 13, 0.8);
+      color: #e4dccd;
+      font: 11px ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    .register-panel {
+      margin-top: 16px;
+    }
+    .reg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .reg-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 400;
+    }
+    .reg-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .harmonic-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 8px 0;
+    }
+    .note-slot {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(188, 162, 114, 0.24);
+      background: rgba(10, 11, 15, 0.65);
+    }
+    .note-slot small {
+      display: block;
+      font: 9px/1.2 system-ui, sans-serif;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .note-slot strong {
+      display: block;
+      margin-top: 3px;
+      font: 16px/1.2 Georgia, serif;
+      color: var(--gold);
+    }
+    .note-slot span {
+      display: block;
+      margin-top: 2px;
+      font: 10px/1.2 system-ui, sans-serif;
+      color: #c8bfb0;
+    }
+    .harmonic-note {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #c8bfb0;
+    }
+    .harmonic-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .harmonic-actions button,
+    .harmonic-actions a.action-link,
+    .datasheet-actions a.action-link {
+      min-height: 38px;
+      padding: 7px 10px;
+      font-size: 11px;
+    }
+    a.action-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      color: var(--text);
+      background: rgba(24, 21, 25, 0.8);
+      border: 1px solid rgba(188, 162, 114, 0.34);
+      border-radius: 9px;
+      font: 11px/1.2 system-ui, sans-serif;
+      letter-spacing: 0.04em;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    a.action-link:hover {
+      border-color: var(--gold);
+      background: rgba(42, 36, 30, 0.9);
+    }
+    .prompt-subtabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .prompt-subtabs button {
+      min-height: 32px;
+      padding: 4px 10px;
+      font-size: 11px;
+    }
+    .prompt-subtabs button[aria-pressed="true"] {
+      border-color: var(--mode-accent);
+      background: rgba(var(--mode-rgb), 0.22);
+      color: #fff;
+    }
+    .datasheet-box {
+      margin: 12px 0;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(var(--mode-rgb), 0.42);
+      background: rgba(11, 12, 16, 0.88);
+    }
+    .datasheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .datasheet-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--gold);
+    }
+    .datasheet-tabs {
+      display: inline-flex;
+      border: 1px solid rgba(188, 162, 114, 0.34);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .datasheet-tabs button {
+      min-height: 34px;
+      padding: 5px 10px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      font-size: 11px;
+    }
+    .datasheet-tabs button[aria-pressed="true"] {
+      background: rgba(var(--mode-rgb), 0.22);
+      color: #fff;
+    }
+    .datasheet-pre {
+      margin: 0;
+      padding: 10px 12px;
+      max-height: 300px;
+      overflow: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(188, 162, 114, 0.22);
+      background: rgba(5, 6, 9, 0.88);
+      color: #e6dfd1;
+      font: 11.5px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .datasheet-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .datasheet-actions button {
+      min-height: 38px;
+      padding: 7px 11px;
+      font-size: 11.5px;
+    }
+    .bot-hint {
+      margin: 8px 0 0;
+      font: 11px/1.45 system-ui, sans-serif;
+      color: var(--muted);
+    }
+    .compare-box {
+      margin: 10px 0;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(var(--mode-rgb), 0.35);
+      background: rgba(12, 13, 18, 0.72);
+      font: 12px/1.45 system-ui, sans-serif;
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr 0.7fr;
+      gap: 4px 8px;
+      margin-top: 6px;
+    }
+    .compare-grid strong { color: var(--gold); font-weight: 500; }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font: 12px/1.35 system-ui, sans-serif;
+    }
+    th, td {
+      padding: 9px 8px;
+      border-bottom: 1px solid rgba(188, 162, 114, 0.16);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { color: var(--gold); font-weight: 500; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(var(--mode-rgb), 0.08); }
+    #empty { color: var(--muted); font-style: italic; font-size: 13px; margin: 6px 0; }
+    footer {
+      margin-top: 16px;
+      text-align: center;
+      font: 11px/1.5 system-ui, sans-serif;
+      color: var(--muted);
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .sliders, .metrics-grid { grid-template-columns: 1fr; }
+      .harmonic-grid { grid-template-columns: 1fr; }
+      .mods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stage-actions { grid-template-columns: 1fr 1fr; }
+      .stage-actions .primary { grid-column: 1 / -1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button, .meter i { transition: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="laboratory-navigation.css">
+</head>
+<body data-phase="read">
+  <canvas id="world-bg" aria-hidden="true"></canvas>
+
+  <main>
+    <nav class="lab-navigation" aria-label="Laboratory navigation">
+      <a class="lab-navigation__back" href="index.html">← Back to Laboratory Portal</a>
+      <label class="lab-navigation__selector"><span>Laboratory</span><select data-laboratory-selector aria-label="Choose a laboratory">
+        <option value="Whitmore_Arcane_Composition_Lab_Rev03.html" selected aria-current="page">Arcane Composition Lab · Rev 03 · Current</option>
+        <option value="Whitmore_Anomalous_Composition_Rev03.html">Anomalous Composition</option>
+        <option value="Whitmore_Threshold_Lab_Revision_04.html">Threshold Construction Lab</option>
+        <option value="Whitmore_Witches_Three_Laboratory.html">The Witches Three · Rev 02</option>
+        <option value="Reliqua_The_Composer_Rev04.html">The Composer — Chromatic Resonance · Rev 004</option>
+        <option value="Reliqua_The_Composer_Harmonic_Palettes_Rev05.html">The Composer — Harmonic Palettes · Rev 008</option>
+        <option value="Reliqua_The_Composer_Harmonic_Worlds_Rev10.html">The Composer — Harmonic Worlds · Rev 010</option>
+      </select></label>
+    </nav>
+    <header>
+      <div class="crest" aria-hidden="true">WA</div>
+      <div class="brand">
+        <div class="eyebrow">Whitmore Academy · Applied Sciences</div>
+        <h1>Arcane Composition Lab</h1>
+      </div>
+      <div class="header-actions">
+        <div class="phase-toggle" role="group" aria-label="Vessel mode">
+          <button id="phase-read" type="button" aria-pressed="true">Read</button>
+          <button id="phase-release" type="button" aria-pressed="false">Release</button>
+        </div>
+        <button id="intensity" class="chip-btn" type="button" aria-pressed="true" title="Toggle environment intensity (V)">Vivid</button>
+        <button id="sound" class="chip-btn" type="button" aria-pressed="false">♫ Audio off</button>
+      </div>
+    </header>
+
+    <section class="layout">
+      <div class="panel stage-panel">
+        <div class="dial-wrap">
+          <canvas
+            id="dial"
+            tabindex="0"
+            role="application"
+            aria-label="Three concentric spell composition rings. Outer ring selects Primary Aspect, middle ring selects Secondary Blend, inner ring selects Architecture and Delivery. Tap any ring point to jump, hold and slide to glide, hold central core to scan in Read mode or fire in Release mode."
+          ></canvas>
+        </div>
+
+        <div class="ring-readout" aria-live="polite">
+          <div id="axis-summary"></div>
+          <div id="status-line"></div>
+        </div>
+        <div class="hint">
+          Outer: Aspect · Middle: Blend · Inner: Architecture &amp; Delivery · Tap any ring point · Hold core to scan/release
+        </div>
+
+        <div class="sliders">
+          <div class="slider-field">
+            <label for="s-intensity">Intensity <output id="o-intensity">55%</output></label>
+            <input id="s-intensity" type="range" min="5" max="100" step="5" value="55">
+          </div>
+          <div class="slider-field">
+            <label for="s-containment">Containment <output id="o-containment">65%</output></label>
+            <input id="s-containment" type="range" min="0" max="100" step="5" value="65">
+          </div>
+          <div class="slider-field">
+            <label for="s-precision">Weaving Precision <output id="o-precision">70%</output></label>
+            <input id="s-precision" type="range" min="10" max="100" step="5" value="70">
+          </div>
+          <div class="slider-field">
+            <label for="s-scale">Scale / Radius <output id="o-scale">45%</output></label>
+            <input id="s-scale" type="range" min="10" max="100" step="5" value="45">
+          </div>
+        </div>
+
+        <div class="mods" role="group" aria-label="Spell modifiers">
+          <button type="button" class="mod-btn" data-mod="delay" aria-pressed="false">Delay</button>
+          <button type="button" class="mod-btn" data-mod="conditional" aria-pressed="false">Conditional</button>
+          <button type="button" class="mod-btn" data-mod="bound" aria-pressed="false">Bound</button>
+          <button type="button" class="mod-btn" data-mod="recursive" aria-pressed="false">Recursive</button>
+        </div>
+
+        <div class="stage-actions">
+          <button id="act-btn" class="primary" type="button">Scan Working (Read)</button>
+          <button id="record-btn" type="button">Record</button>
+          <button id="reset-btn" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="readouts-col">
+        <section class="panel archetype-card" aria-live="polite">
+          <h2 class="group-title">Group III · Emergent Spell Readout <span id="phase-badge">READING</span></h2>
+          <div class="archetype-name" id="arch-name">—</div>
+          <div class="pill-row">
+            <span class="tag-pill phase" id="interaction-pill">—</span>
+            <span class="tag-pill" id="outcome-pill">—</span>
+            <span class="tag-pill" id="delivery-pill">—</span>
+          </div>
+          <p id="apparatus-note"></p>
+          <div class="blueprint-row">
+            <input id="blueprint-input" type="text" aria-label="Spell blueprint code" placeholder="Blueprint code">
+            <button id="copy-bp" type="button">Copy Code</button>
+            <button id="load-bp" type="button">Load Code</button>
+          </div>
+        </section>
+
+        <section class="panel" aria-live="polite">
+          <h2 class="group-title">Group I · Conditional Manifestation <span>Feasibility</span></h2>
+          <div class="metrics-grid" id="group-1"></div>
+        </section>
+
+        <section class="panel" aria-live="polite">
+          <h2 class="group-title">Group II · Output &amp; Behavior Profile <span>Projected Effect</span></h2>
+          <div class="metrics-grid" id="group-2"></div>
+        </section>
+
+        <section class="panel" id="harmonic-card" aria-live="polite">
+          <h2 class="group-title">Harmonic Worlds Translation <span id="harm-world-badge">—</span></h2>
+          <div class="pill-row">
+            <span class="tag-pill phase" id="harm-rel-pill">—</span>
+            <span class="tag-pill" id="harm-mode-pill">—</span>
+          </div>
+          <div class="harmonic-grid">
+            <div class="note-slot">
+              <small>Outer · Strum</small>
+              <strong id="harm-note-0">—</strong>
+              <span id="harm-meta-0">—</span>
+            </div>
+            <div class="note-slot">
+              <small>Middle · Chime</small>
+              <strong id="harm-note-1">—</strong>
+              <span id="harm-meta-1">—</span>
+            </div>
+            <div class="note-slot">
+              <small>Inner · Harp</small>
+              <strong id="harm-note-2">—</strong>
+              <span id="harm-meta-2">—</span>
+            </div>
+          </div>
+          <p class="harmonic-note" id="harm-perf-note"></p>
+          <div class="harmonic-actions">
+            <a id="open-composer-link" class="action-link" href="Reliqua_The_Composer_Harmonic_Worlds_Rev10.html">Open in Composer →</a>
+            <button id="copy-harm-btn" type="button">Copy Harmonic Notes</button>
+            <button id="open-sheet-btn" type="button">Open Spell Data Sheet</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="panel register-panel">
+      <div class="reg-head">
+        <h2>Experiment Register <span id="reg-count" style="color:var(--muted);font-size:13px">(0)</span></h2>
+        <div class="reg-actions">
+          <button id="sheet-toggle-btn" type="button">Spell Data Sheet</button>
+          <button id="compare-btn" type="button" disabled>Compare Selected (0/2)</button>
+          <button id="export-btn" type="button">Export JSON</button>
+          <button id="clear-btn" type="button">Clear</button>
+        </div>
+      </div>
+      <div id="datasheet-box" class="datasheet-box" hidden>
+        <div class="datasheet-head">
+          <h3>Spell Data Sheet <span id="sheet-source-label" style="color:var(--muted);font-size:12px">· Current working</span></h3>
+          <div class="datasheet-tabs" role="group" aria-label="Data sheet format">
+            <button id="sheet-tab-card" type="button" aria-pressed="true">Bot Channel Card</button>
+            <button id="sheet-tab-json" type="button" aria-pressed="false">JSON Sheet</button>
+            <button id="sheet-tab-prompt" type="button" aria-pressed="false">AI Prompt</button>
+          </div>
+        </div>
+        <div id="prompt-subtabs" class="prompt-subtabs" role="group" aria-label="AI prompt focus" hidden>
+          <button id="prompt-mode-effect" type="button" aria-pressed="true">Effect Reading</button>
+          <button id="prompt-mode-deconstruct" type="button" aria-pressed="false">Witches Three Deconstruction</button>
+        </div>
+        <pre id="datasheet-pre" class="datasheet-pre" tabindex="0"></pre>
+        <div class="datasheet-actions">
+          <button id="copy-sheet-btn" class="primary" type="button">Copy Channel Card</button>
+          <button id="download-sheet-btn" type="button">Download Sheet JSON</button>
+          <button id="send-bot-btn" type="button">Send to Bot</button>
+          <a id="open-witches-link" class="action-link" href="Whitmore_Witches_Three_Laboratory.html">Deconstruct in Witches Three →</a>
+          <button id="copy-bridge-btn" type="button">Copy Composer Link</button>
+          <button id="close-sheet-btn" type="button">Close</button>
+        </div>
+        <p id="bot-hint" class="bot-hint"></p>
+      </div>
+      <div id="compare-box" class="compare-box" hidden></div>
+      <p id="empty">No workings recorded yet. Click any saved row to reload it onto the dial.</p>
+      <div class="table-wrap">
+        <table id="log-table" hidden>
+          <thead>
+            <tr>
+              <th>Cmp</th>
+              <th>Spell Archetype</th>
+              <th>Primary + Blend</th>
+              <th>Architecture</th>
+              <th>Corr.</th>
+              <th>Mag.</th>
+              <th>Margin</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      Whitmore Academy · Arcane Composition Lab Revision 03 (Isolated Prototype). All measurements and spell archetypes are illustrative experimental apparatus readouts, not established quantitative Reliqua canon.
+    </footer>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const TAU = Math.PI * 2;
+    const VIRTUAL = 340;
+    const CENTER = 170;
+    const RING_RADII = [132, 96, 60];
+    const STORAGE_KEY = 'whitmore-arcane-comp-rev03-v1';
+    const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+
+    // ------------------------------------------------------------------
+    // 1. EventBridge — decoupled pub/sub ready for cross-lab integration
+    // ------------------------------------------------------------------
+    class EventBridge {
+      constructor() { this.listeners = new Map(); }
+      on(ev, fn) {
+        if (!this.listeners.has(ev)) this.listeners.set(ev, new Set());
+        this.listeners.get(ev).add(fn);
+        return () => this.listeners.get(ev)?.delete(fn);
+      }
+      emit(ev, payload) {
+        const set = this.listeners.get(ev);
+        if (!set) return;
+        for (const fn of set) {
+          try { fn(payload); } catch (e) { console.error(ev, e); }
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 2. SpellCatalog — Aspects, Blend Matrix, Architectures & Modifiers
+    // ------------------------------------------------------------------
+    const PRIMARY_ASPECTS = [
+      { id: 'fire', name: 'Fire', adj: 'Thermal', noun: 'Ignition', hue: 22, color: '#ffad5e', bg: '#130805', bgWash: 'rgba(235, 108, 42, 0.2)', burden: 8, volatility: 18, density: 4, baseMag: 14, env: 'ember' },
+      { id: 'water', name: 'Water', adj: 'Tidal', noun: 'Current', hue: 198, color: '#78d8ff', bg: '#050e14', bgWash: 'rgba(46, 178, 224, 0.18)', burden: 6, volatility: 8, density: 6, baseMag: 6, env: 'tide' },
+      { id: 'air', name: 'Air', adj: 'Kinetic', noun: 'Gale', hue: 162, color: '#aef4e0', bg: '#06110e', bgWash: 'rgba(110, 214, 186, 0.14)', burden: 5, volatility: 14, density: 2, baseMag: 8, env: 'wind' },
+      { id: 'earth', name: 'Earth', adj: 'Lithic', noun: 'Bastion', hue: 40, color: '#c4b078', bg: '#100e09', bgWash: 'rgba(168, 138, 82, 0.16)', burden: 7, volatility: 4, density: 14, baseMag: 10, env: 'strata' },
+      { id: 'lightning', name: 'Lightning', adj: 'Voltaic', noun: 'Arc', hue: 256, color: '#c4b2ff', bg: '#0b0816', bgWash: 'rgba(146, 118, 255, 0.19)', burden: 15, volatility: 26, density: 3, baseMag: 20, env: 'arc' },
+      { id: 'light', name: 'Light', adj: 'Radiant', noun: 'Lumen', hue: 48, color: '#ffefb0', bg: '#12100a', bgWash: 'rgba(242, 218, 132, 0.15)', burden: 6, volatility: 6, density: 4, baseMag: 9, env: 'radiant' },
+      { id: 'shadow', name: 'Shadow', adj: 'Umbral', noun: 'Veil', hue: 274, color: '#b49ee0', bg: '#090711', bgWash: 'rgba(130, 96, 184, 0.18)', burden: 9, volatility: 11, density: 5, baseMag: 7, env: 'dusk' },
+      { id: 'void', name: 'Void', adj: 'Null', noun: 'Breach', hue: 224, color: '#c4cad9', bg: '#050609', bgWash: 'rgba(130, 146, 180, 0.12)', burden: 28, volatility: 24, density: 16, baseMag: 18, env: 'void' },
+    ];
+
+    const BLEND_ASPECTS = [
+      { id: 'pure', name: 'Pure', hue: 42, color: '#dfcaa0' },
+      ...PRIMARY_ASPECTS,
+      { id: 'resonant', name: 'Resonant', hue: 300, color: '#e2a8ea' },
+    ];
+
+    // 10 Architecture + Delivery combinations — each genuinely excels at a distinct role
+    const ARCHITECTURES = [
+      { id: 'six-cast', name: 'Six-Ring · Cast', shape: 'six', delivery: 'Cast', corr: 4, demand: 10, mag: 6, contain: 6, persist: 2, tol: 4, label: 'Versatile balanced projection' },
+      { id: 'six-staged', name: 'Six-Ring · Staged', shape: 'six', delivery: 'Staged', corr: 8, demand: 18, mag: 10, contain: 4, persist: -16, tol: -8, label: 'Multi-stage trigger; shorter life' },
+      { id: 'tri-pulse', name: 'Triangular · Pulse', shape: 'tri', delivery: 'Pulse', corr: 2, demand: 4, mag: 16, contain: -8, persist: -12, tol: 8, label: 'Fast focused lance; light containment' },
+      { id: 'tri-touch', name: 'Triangular · Touch', shape: 'tri', delivery: 'Contact', corr: 12, demand: -6, mag: 12, contain: 10, persist: 8, tol: 12, label: 'Direct contact; high efficiency' },
+      { id: 'lat-field', name: 'Lattice · Field', shape: 'lat', delivery: 'Field', corr: 6, demand: 12, mag: -4, contain: 8, persist: 16, tol: 2, label: 'Distributed area; steady hold' },
+      { id: 'lat-anchor', name: 'Lattice · Anchor', shape: 'lat', delivery: 'Artifact', corr: 10, demand: 14, mag: -6, contain: 14, persist: 24, tol: 6, label: 'Artifact-bound; long persistence' },
+      { id: 'sph-ward', name: 'Spherical · Ward', shape: 'sph', delivery: 'Barrier', corr: 8, demand: 6, mag: -10, contain: 24, persist: 14, tol: 10, label: 'Maximum containment; low projection' },
+      { id: 'sph-hold', name: 'Spherical · Hold', shape: 'sph', delivery: 'Dormant', corr: 6, demand: 10, mag: 2, contain: 18, persist: 18, tol: 4, label: 'Sealed dormant working awaiting trigger' },
+      { id: 'spr-chan', name: 'Spiral · Channel', shape: 'spr', delivery: 'Stream', corr: 0, demand: 16, mag: 14, contain: -10, persist: -6, tol: -10, label: 'Continuous flow; narrow margin' },
+      { id: 'nst-seal', name: 'Nested · Seal', shape: 'nst', delivery: 'Containment', corr: 10, demand: 22, mag: -4, contain: 22, persist: 20, tol: -6, label: 'Recursive shell; heavy vessel load' },
+    ];
+
+    const MODIFIERS = {
+      delay:       { label: 'Delay', corr: 2, access: 6, load: 5, tol: -4, persist: -10, mag: 0, backlash: 2 },
+      conditional: { label: 'Conditional', corr: 6, access: 10, load: 8, tol: -6, persist: -14, mag: 4, backlash: 4 },
+      bound:       { label: 'Bound', corr: 5, access: 4, load: 6, tol: 4, persist: 14, mag: -4, backlash: -6 },
+      recursive:   { label: 'Recursive', corr: -4, access: 14, load: 16, tol: -12, persist: 6, mag: 14, backlash: 16 },
+    };
+
+    const RING_COUNTS = [PRIMARY_ASPECTS.length, BLEND_ASPECTS.length, ARCHITECTURES.length];
+
+    // Pairwise interaction lookup (order-independent)
+    function evaluateBlend(primary, secondary) {
+      if (secondary.id === 'pure') {
+        return { kind: 'SINGULAR', corr: 4, mag: 0, contain: 6, persist: 6, backlash: -4, tol: 6, note: `Pure ${primary.name} channel — minimal interference and clean structural focus.` };
+      }
+      if (secondary.id === primary.id) {
+        return { kind: 'FOCUSED PURITY', corr: 10, mag: 12, contain: 2, persist: 2, backlash: 6, tol: 4, note: `Doubled ${primary.name} sharpens effective magnitude while concentrating strain.` };
+      }
+      if (secondary.id === 'resonant') {
+        return { kind: 'AMPLIFICATION', corr: 6, mag: 16, contain: -8, persist: -4, backlash: 14, tol: -8, note: 'Resonant coupling amplifies whatever structure exists — stable or unstable.' };
+      }
+      const pair = [primary.id, secondary.id].sort().join('+');
+      const table = {
+        'air+fire':       { kind: 'CATALYSIS', corr: 10, mag: 18, contain: -10, persist: -12, backlash: 10, tol: -4, note: 'Air feeds Fire — projection accelerates sharply while persistence falls.' },
+        'lightning+water':{ kind: 'CONDUCTION', corr: 8, mag: 22, contain: -16, persist: -6, backlash: 20, tol: -12, note: 'Water conducts Lightning — magnitude surges while containment margin thins.' },
+        'earth+water':    { kind: 'SYNERGY', corr: 12, mag: 2, contain: 14, persist: 14, backlash: -6, tol: 8, note: 'Earth shapes Water into steady suspension with generous containment headroom.' },
+        'light+shadow':   { kind: 'CONTRAST', corr: 10, mag: 8, contain: 6, persist: 8, backlash: 6, tol: -2, note: 'Light and Shadow frame one another — coherent obscuration with subtle bleed.' },
+        'air+earth':      { kind: 'INTERFERENCE', corr: -8, mag: -2, contain: -6, persist: -4, backlash: 10, tol: -8, note: 'Dense Earth resists circulating Air — weaving requires extra precision.' },
+        'fire+water':     { kind: 'INTERFERENCE', corr: -6, mag: -4, contain: -8, persist: -10, backlash: 14, tol: -10, note: 'Opposing thermal states vent vapor and strain containment.' },
+        'earth+lightning':{ kind: 'GROUNDING', corr: 10, mag: -4, contain: 18, persist: 6, backlash: -12, tol: 10, note: 'Earth absorbs stray discharge, turning volatile arcs controllable.' },
+        'air+lightning':  { kind: 'CATALYSIS', corr: 6, mag: 16, contain: -12, persist: -8, backlash: 16, tol: -10, note: 'Air carries rapid branching arcs across wide radii.' },
+        'light+fire':     { kind: 'SYNERGY', corr: 12, mag: 12, contain: 2, persist: 4, backlash: 4, tol: 4, note: 'Radiance harmonizes with ignition into crisp luminous output.' },
+        'earth+fire':     { kind: 'SYNERGY', corr: 8, mag: 10, contain: 10, persist: 12, backlash: 2, tol: 6, note: 'Earth banks thermal energy — slower bloom, far longer retention.' },
+        'shadow+void':    { kind: 'NULLIFICATION', corr: -2, mag: 10, contain: -14, persist: 4, backlash: 18, tol: -14, note: 'Umbral forms blur into Void — difficult to verify where the working ends.' },
+        'light+void':     { kind: 'NULLIFICATION', corr: -12, mag: 6, contain: -18, persist: -8, backlash: 22, tol: -18, note: 'Radiance collapses inward against Void nullification.' },
+        'air+light':      { kind: 'SYNERGY', corr: 10, mag: 6, contain: 4, persist: 2, backlash: -4, tol: 6, note: 'Clean dispersed illumination with low vessel strain.' },
+        'shadow+water':   { kind: 'SYNERGY', corr: 8, mag: 4, contain: 8, persist: 10, backlash: 0, tol: 4, note: 'Fluid obscurity pools quietly inside sealed vessels.' },
+        'earth+light':    { kind: 'SYNERGY', corr: 6, mag: 4, contain: 12, persist: 12, backlash: -6, tol: 6, note: 'Crystal-bound radiance holds steady within lattice geometry.' },
+        'earth+shadow':   { kind: 'SYNERGY', corr: 6, mag: 2, contain: 10, persist: 14, backlash: -2, tol: 4, note: 'Dense muted shell resists detection and external scatter.' },
+        'air+shadow':     { kind: 'SYNERGY', corr: 8, mag: 4, contain: 2, persist: 6, backlash: 2, tol: 2, note: 'Drifting obscuration moves effortlessly through open space.' },
+        'lightning+light':{ kind: 'CATALYSIS', corr: 6, mag: 18, contain: -12, persist: -10, backlash: 14, tol: -8, note: 'Blinding rapid discharge — intense flash with minimal duration.' },
+        'lightning+shadow':{ kind: 'CONTRAST', corr: 2, mag: 12, contain: -8, persist: -4, backlash: 12, tol: -8, note: 'Jagged dark-discharge silhouettes strain structural alignment.' },
+        'air+water':      { kind: 'SYNERGY', corr: 10, mag: 6, contain: 2, persist: 4, backlash: 0, tol: 4, note: 'Mist and kinetic drift blend cleanly across moderate radii.' },
+      };
+      if (primary.id === 'void' || secondary.id === 'void') {
+        return table[pair] || { kind: 'NULLIFICATION', corr: -10, mag: 8, contain: -20, persist: -6, backlash: 20, tol: -16, note: 'Void erodes surrounding inscriptions and pulls containment inward.' };
+      }
+      return table[pair] || { kind: 'BLENDED', corr: 4, mag: 6, contain: 2, persist: 2, backlash: 4, tol: 0, note: `${primary.name} and ${secondary.name} form a workable layered configuration.` };
+    }
+
+    // ------------------------------------------------------------------
+    // 3. SpellEngine — 3-group measurements, archetype & blueprint codes
+    // ------------------------------------------------------------------
+    class SpellEngine {
+      constructor(bus) {
+        this.bus = bus;
+        this.indices = [0, 0, 0]; // [primary, blend, arch]
+        this.angles = [0, 0, 0];
+        this.vel = [0, 0, 0];
+        this.lights = [0, 0, 0];
+        this.phase = 'read'; // 'read' | 'release'
+        this.corePointerId = null;
+        this.charge = 0;
+        this.params = { intensity: 55, containment: 65, precision: 70, scale: 45 };
+        this.mods = { delay: false, conditional: false, bound: false, recursive: false };
+        this.lastResult = null;
+        this.status = 'INSTRUMENT READY';
+        this.statusUntil = 0;
+        this.worldBlend = 1;
+        this.prevPrimary = 0;
+      }
+
+      get primary() { return PRIMARY_ASPECTS[this.indices[0]]; }
+      get prevPrimaryAspect() { return PRIMARY_ASPECTS[this.prevPrimary]; }
+      get blend() { return BLEND_ASPECTS[this.indices[1]]; }
+      get arch() { return ARCHITECTURES[this.indices[2]]; }
+
+      stepAngle(ring) { return TAU / RING_COUNTS[ring]; }
+      indexOf(ring) {
+        const count = RING_COUNTS[ring];
+        return ((Math.round(this.angles[ring] / (TAU / count)) % count) + count) % count;
+      }
+
+      syncIndicesFromAngles(emit = true, meta = {}) {
+        let changed = false;
+        for (let r = 0; r < 3; r++) {
+          const ni = this.indexOf(r);
+          if (ni !== this.indices[r]) {
+            if (r === 0) {
+              this.prevPrimary = this.indices[0];
+              this.worldBlend = 0;
+            }
+            this.indices[r] = ni;
+            changed = true;
+            if (emit) this.bus.emit('dial:change', { ring: r, index: ni, ...meta });
+          }
+        }
+        return changed;
+      }
+
+      setPhase(next) {
+        const clean = next === 'release' ? 'release' : 'read';
+        if (this.phase === clean) return;
+        this.phase = clean;
+        this.bus.emit('phase:change', { phase: clean });
+      }
+
+      setStatus(text, ms = 1200) {
+        this.status = text;
+        this.statusUntil = performance.now() + ms;
+      }
+
+      evaluate() {
+        const p = this.primary;
+        const b = this.blend;
+        const a = this.arch;
+        const { intensity, containment, precision, scale } = this.params;
+        const blendInfo = evaluateBlend(p, b);
+
+        // Modifier accumulation
+        const activeMods = Object.keys(this.mods).filter((k) => this.mods[k]);
+        let mCorr = 0, mAcc = 0, mLoad = 0, mTol = 0, mPersist = 0, mMag = 0, mBack = 0;
+        for (const k of activeMods) {
+          const m = MODIFIERS[k];
+          mCorr += m.corr; mAcc += m.access; mLoad += m.load;
+          mTol += m.tol; mPersist += m.persist; mMag += m.mag; mBack += m.backlash;
+        }
+
+        // Aspect × Architecture subtle structural fit
+        const fitBonus =
+          (p.id === 'earth' && (a.shape === 'lat' || a.shape === 'sph')) ? 10 :
+          (p.id === 'lightning' && a.shape === 'tri') ? 8 :
+          (p.id === 'fire' && (a.shape === 'tri' || a.shape === 'six')) ? 6 :
+          (p.id === 'water' && (a.shape === 'spr' || a.shape === 'sph')) ? 8 :
+          (p.id === 'void' && a.shape === 'nst') ? 10 :
+          (p.id === 'void' && a.shape === 'tri') ? -10 : 0;
+
+        // Group I — Conditional Manifestation
+        const correspondence = Math.round(clamp(58 + blendInfo.corr + a.corr + fitBonus + mCorr + (precision - 50) * 0.34 - (scale > 75 ? 6 : 0)));
+        const access = Math.round(clamp(20 + p.burden * 1.3 + (b.id === 'pure' ? 0 : 12) + a.demand * 0.9 + mAcc + scale * 0.22 - (precision - 50) * 0.16));
+        const capacityLoad = Math.round(clamp(16 + intensity * 0.44 + p.burden * 0.8 + p.density * 0.7 + scale * 0.24 + a.demand * 0.5 + mLoad + (b.id === 'resonant' ? 12 : 0)));
+        const tolerance = Math.round(clamp(74 - p.volatility * 0.85 + blendInfo.tol + a.tol + mTol + (precision - 50) * 0.45 + (containment - 50) * 0.2 - intensity * 0.18));
+
+        // Group II — Output & Behavior Profile
+        const magnitude = Math.round(clamp(12 + intensity * 0.62 + p.baseMag + blendInfo.mag + a.mag + mMag - scale * 0.16 + (correspondence - 60) * 0.2));
+        const margin = Math.round(clamp(containment * 0.78 + a.contain + blendInfo.contain - intensity * 0.36 - p.volatility * 0.55 - scale * 0.18 + (precision - 50) * 0.22));
+        // Duration scales inversely with complexity/stages (echoing Reliqua staging tradeoff)
+        const complexityDrag = activeMods.length * 9 + (b.id === 'pure' ? 0 : 6) + Math.max(0, intensity - 60) * 0.35;
+        const persistence = Math.round(clamp(52 + a.persist + blendInfo.persist + mPersist + (containment - 50) * 0.24 - complexityDrag + (scale < 35 ? 6 : 0)));
+        const backlash = Math.round(clamp(8 + (100 - margin) * 0.42 + p.volatility * 0.55 + blendInfo.backlash + mBack + Math.max(0, capacityLoad - 70) * 0.6 - (precision - 50) * 0.28));
+
+        // Emergent outcome / likely failure mode
+        let outcome = 'Clean Release', outcomeTone = 'good';
+        if (correspondence < 32) { outcome = 'Phase Inversion'; outcomeTone = 'bad'; }
+        else if (margin < 22 && backlash > 62) { outcome = 'Runaway Cascade'; outcomeTone = 'bad'; }
+        else if (margin < 28) { outcome = 'Containment Fracture'; outcomeTone = 'bad'; }
+        else if (capacityLoad > 88 && tolerance < 36) { outcome = 'Stalled Reflex'; outcomeTone = 'warn'; }
+        else if (magnitude < 24 || persistence < 18) { outcome = 'Dissipation'; outcomeTone = 'warn'; }
+        else if (backlash > 58 || tolerance < 34) { outcome = 'Unstable Manifestation'; outcomeTone = 'warn'; }
+
+        // Emergent spell archetype naming
+        const deliveryNoun = {
+          Cast: p.noun, Staged: 'Snare', Pulse: 'Lance', Contact: 'Imprint',
+          Field: 'Field', Artifact: 'Artifact', Barrier: 'Ward',
+          Dormant: 'Vessel', Stream: 'Conduit', Containment: 'Seal',
+        }[a.delivery] || p.noun;
+        const prefix = b.id === 'pure' ? p.adj : ({
+          CATALYSIS: 'Catalyzed', CONDUCTION: 'Conductive', SYNERGY: 'Harmonized',
+          CONTRAST: 'Refracted', INTERFERENCE: 'Sheared', NULLIFICATION: 'Null',
+          GROUNDING: 'Grounded', 'FOCUSED PURITY': 'Concentrated', AMPLIFICATION: 'Amplified',
+        }[blendInfo.kind] || b.name);
+        const archetype = `${prefix} ${deliveryNoun}`;
+
+        return {
+          group1: [
+            { label: 'Structural Correspondence', value: correspondence, ideal: 'high' },
+            { label: 'Access Complexity', value: access, ideal: 'low' },
+            { label: 'Capacity Load', value: capacityLoad, ideal: 'low' },
+            { label: 'Execution Tolerance', value: tolerance, ideal: 'high' },
+          ],
+          group2: [
+            { label: 'Effective Magnitude', value: magnitude, ideal: 'high' },
+            { label: 'Containment Margin', value: margin, ideal: 'high' },
+            { label: 'Persistence / Duration', value: persistence, ideal: 'high' },
+            { label: 'Backlash / Bleed Risk', value: backlash, ideal: 'low' },
+          ],
+          correspondence, access, capacityLoad, tolerance,
+          magnitude, margin, persistence, backlash,
+          blendKind: blendInfo.kind,
+          note: blendInfo.note,
+          outcome,
+          outcomeTone,
+          archetype,
+          delivery: a.delivery,
+        };
+      }
+
+      encodeBlueprint() {
+        const modBits = (this.mods.delay ? 1 : 0) | (this.mods.conditional ? 2 : 0) | (this.mods.bound ? 4 : 0) | (this.mods.recursive ? 8 : 0);
+        return `WA3-${this.indices.join('')}-${this.params.intensity}-${this.params.containment}-${this.params.precision}-${this.params.scale}-${modBits.toString(16)}`;
+      }
+
+      decodeBlueprint(code) {
+        const m = String(code || '').trim().match(/^WA3-(\d)(\d)(\d)-(\d+)-(\d+)-(\d+)-(\d+)-([0-9a-f])$/i);
+        if (!m) return false;
+        const idx = [+m[1], +m[2], +m[3]];
+        if (idx.some((v, r) => v < 0 || v >= RING_COUNTS[r])) return false;
+        this.indices = idx;
+        this.angles = idx.map((v, r) => v * this.stepAngle(r));
+        this.params.intensity = clamp(+m[4], 5, 100);
+        this.params.containment = clamp(+m[5], 0, 100);
+        this.params.precision = clamp(+m[6], 10, 100);
+        this.params.scale = clamp(+m[7], 10, 100);
+        const bits = parseInt(m[8], 16);
+        this.mods.delay = Boolean(bits & 1);
+        this.mods.conditional = Boolean(bits & 2);
+        this.mods.bound = Boolean(bits & 4);
+        this.mods.recursive = Boolean(bits & 8);
+        this.worldBlend = 1;
+        this.bus.emit('blueprint:loaded', {});
+        return true;
+      }
+
+      stepPhysics(dt, activeRings) {
+        if (this.worldBlend < 1) this.worldBlend = Math.min(1, this.worldBlend + dt * 1.4);
+        for (let r = 0; r < 3; r++) {
+          if (!activeRings[r]) {
+            this.angles[r] += this.vel[r] * dt;
+            this.vel[r] *= Math.exp(-5 * dt);
+            if (Math.abs(this.vel[r]) < 0.08) {
+              this.vel[r] = 0;
+              const s = this.stepAngle(r);
+              this.angles[r] += (Math.round(this.angles[r] / s) * s - this.angles[r]) * Math.min(1, dt * 12);
+            }
+          }
+          this.lights[r] = activeRings[r] ? 1 : this.lights[r] * Math.exp(-2.8 * dt);
+        }
+        this.syncIndicesFromAngles(true, { fromInertia: true });
+        if (this.corePointerId !== null) {
+          this.charge = Math.min(1, this.charge + dt * 0.85);
+          this.bus.emit('core:charge', { charge: this.charge });
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 3b. HarmonicTranslator — maps a composed spell into experimental
+    //     Harmonic Worlds Rev 010 notes (non-canonical cross-app bridge)
+    // ------------------------------------------------------------------
+    const HARMONIC_NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const HARMONIC_WORLDS = {
+      celestial:  { id: 'celestial',  name: 'Celestial',  worldTitle: 'The Astral Expanse',    modeLabel: 'Lydian',    scale: [0, 2, 6, 7, 11], root: 261.63, octaveShift: [-1, 0, 0] },
+      dreamscape: { id: 'dreamscape', name: 'Dreamscape', worldTitle: 'The Reverie',           modeLabel: 'Aeolian',   scale: [0, 2, 3, 7, 10], root: 220.00, octaveShift: [-1, 0, 0] },
+      ember:      { id: 'ember',      name: 'Ember',      worldTitle: 'The Eternal Forge',     modeLabel: 'Phrygian',  scale: [0, 1, 4, 7, 10], root: 196.00, octaveShift: [-1, 0, 0] },
+      oceanic:    { id: 'oceanic',    name: 'Oceanic',    worldTitle: 'The Abyssal Tide',      modeLabel: 'Dorian',    scale: [0, 3, 5, 7, 9],  root: 174.61, octaveShift: [-1, 0, 0] },
+      enchanted:  { id: 'enchanted',  name: 'Enchanted',  worldTitle: 'The Living Glade',      modeLabel: 'Yo Mode',   scale: [0, 2, 5, 7, 9],  root: 233.08, octaveShift: [-1, 0, 0] },
+      lunar:      { id: 'lunar',      name: 'Lunar',      worldTitle: 'The Silent Observatory',modeLabel: 'Hirajoshi', scale: [0, 2, 3, 7, 8],  root: 146.83, octaveShift: [-1, 0, 1] },
+    };
+    const ASPECT_TO_WORLD = {
+      fire:      { worldId: 'ember',      strumBias: 0, harpBias: 0, nuance: 'Warm Forge register; crisp plucked emphasis.' },
+      water:     { worldId: 'oceanic',    strumBias: 0, harpBias: 0, nuance: 'Fluid Tide voicing; long resonant swells.' },
+      air:       { worldId: 'celestial',  strumBias: 2, harpBias: 2, nuance: 'Airy upper Astral register; open gliding voicings.' },
+      earth:     { worldId: 'enchanted',  strumBias: -1, harpBias: -1, nuance: 'Grounded Glade register; wood-chime stability.' },
+      lightning: { worldId: 'ember',      strumBias: 3, harpBias: 2, nuance: 'High-tension Forge register; brisk accented strums.' },
+      light:     { worldId: 'celestial',  strumBias: 1, harpBias: 0, nuance: 'Luminous Astral harmonics; shimmering upper partials.' },
+      shadow:    { worldId: 'dreamscape', strumBias: 0, harpBias: -1, nuance: 'Nocturnal Reverie register; soft diffuse echoes.' },
+      void:      { worldId: 'lunar',      strumBias: -1, harpBias: 0, nuance: 'Sparse Observatory register; cool metallic decay.' },
+    };
+
+    class HarmonicTranslator {
+      semitone(world, ring, step) {
+        const wrappedOct = Math.floor(step / 5);
+        const deg = ((step % 5) + 5) % 5;
+        return world.scale[deg] + 12 * wrappedOct + 12 * (world.octaveShift[ring] ?? (ring - 1));
+      }
+      pitchInfo(world, ring, step) {
+        const semi = this.semitone(world, ring, step);
+        const freq = world.root * Math.pow(2, semi / 12);
+        const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+        const note = `${HARMONIC_NOTE_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
+        return { ring, step, note, freq: Math.round(freq * 10) / 10, semi };
+      }
+      describeRelationship(world, steps) {
+        const pcs = steps.map((s, r) => ((this.semitone(world, r, s) % 12) + 12) % 12);
+        const intervals = [];
+        for (let a = 0; a < 3; a++) {
+          for (let b = a + 1; b < 3; b++) {
+            const diff = Math.abs(pcs[a] - pcs[b]);
+            intervals.push(Math.min(diff, 12 - diff));
+          }
+        }
+        const unique = new Set(pcs).size;
+        const hasFifth = intervals.includes(5);
+        const hasTritone = intervals.includes(6);
+        const hasSecond = intervals.includes(1) || intervals.includes(2);
+        const hasThird = intervals.includes(3) || intervals.includes(4);
+        if (unique === 1) return 'UNISON CONVERGENCE';
+        if (unique === 2 && hasFifth) return 'OPEN FIFTH DYAD';
+        if (hasTritone && hasSecond) return 'INTERFERING TENSION';
+        if (hasTritone) return 'SYMMETRIC TENSION';
+        if (hasFifth && hasThird) return 'ANCHORED HARMONY';
+        if (hasSecond) return 'CLOSE CLUSTER';
+        if (hasFifth) return 'RESONANT FOURTH / FIFTH';
+        return 'SUSPENDED FIELD';
+      }
+      translate(engine, ev = engine.evaluate()) {
+        const p = engine.primary;
+        const map = ASPECT_TO_WORLD[p.id] || ASPECT_TO_WORLD.fire;
+        const world = HARMONIC_WORLDS[map.worldId];
+        const outerStep = Math.round(clamp((engine.params.intensity - 5) / 95 * 9 + map.strumBias, 0, 9));
+        const midStep = Math.round(clamp(engine.indices[2], 0, 9));
+        const innerStep = Math.round(clamp(((ev.persistence + engine.params.containment) / 20) + map.harpBias, 0, 9));
+        const steps = [outerStep, midStep, innerStep];
+        const roles = ['Strum', 'Chime', 'Harp'];
+        const ringNotes = steps.map((step, r) => ({ role: roles[r], ...this.pitchInfo(world, r, step) }));
+        const relationship = this.describeRelationship(world, steps);
+
+        const blendCue = {
+          CATALYSIS: 'Quick ascending Strum into light Harp cascade.',
+          CONDUCTION: 'Bright Strum paired immediately with sharp Chime strikes.',
+          SYNERGY: 'Balanced sustain; let Strum and Chime bloom together.',
+          CONTRAST: 'Alternate outer Strum and inner Harp to highlight contrast.',
+          INTERFERENCE: 'Short damped touches; let tension sit between rings.',
+          GROUNDING: 'Anchor on inner Harp before introducing outer Strum.',
+          NULLIFICATION: 'Minimal sparse notes with wide decay silence.',
+          'FOCUSED PURITY': 'Repeat the middle Chime to center the tone.',
+          AMPLIFICATION: 'Layer sustained hold-and-glide across all three rings.',
+          SINGULAR: 'Hold single tones cleanly so the world resonance speaks.',
+        }[ev.blendKind] || 'Explore gentle Strum and Chime pairing.';
+
+        const modCues = [];
+        if (engine.mods.delay) modCues.push('stagger entrances');
+        if (engine.mods.conditional) modCues.push('wait for fade before Chime');
+        if (engine.mods.bound) modCues.push('hold Harp arpeggio');
+        if (engine.mods.recursive) modCues.push('repeat Core convergence');
+
+        const outcomeCue =
+          ev.outcomeTone === 'bad'
+            ? `Caution cue (${ev.outcome}): try tense alternating pulses — pleasant harmony does not imply spell stability.`
+            : ev.outcomeTone === 'warn'
+              ? `Unsteady cue (${ev.outcome}): slight drift or uneven spacing mirrors the working's margin.`
+              : `Steady cue (${ev.outcome}): let the Resonance Core decay naturally.`;
+
+        const performanceNote = [map.nuance, blendCue, modCues.length ? `Modifiers: ${modCues.join(', ')}.` : '', outcomeCue].filter(Boolean).join(' ');
+        const blueprint = engine.encodeBlueprint();
+        const bridgeLink = `Reliqua_The_Composer_Harmonic_Worlds_Rev10.html#world=${world.id}&rings=${steps.join(',')}&bp=${blueprint}`;
+        const compactNotes = `${world.name} (${world.modeLabel}) · ${ringNotes.map((n) => `${n.role} ${n.note} [#${n.step}]`).join(' · ')} · ${relationship}`;
+
+        return {
+          worldId: world.id,
+          worldName: world.name,
+          worldTitle: world.worldTitle,
+          modeLabel: world.modeLabel,
+          rings: steps,
+          notes: ringNotes,
+          relationship,
+          compactNotes,
+          performanceNote,
+          bridgeLink,
+          note: 'Experimental cross-app translation only (not established quantitative Reliqua canon).',
+        };
+      }
+    }
+
+    function buildSpellDataSheet(engine, ev, harm, sourceLabel = 'Current working') {
+      const activeMods = Object.keys(engine.mods).filter((k) => engine.mods[k]).map((k) => MODIFIERS[k].label);
+      const blueprint = engine.encodeBlueprint();
+      const json = {
+        schema: 'whitmore.spell-datasheet.v1',
+        apparatus: 'Arcane Composition Lab',
+        revision: '03',
+        source: sourceLabel,
+        exportedAt: new Date().toISOString(),
+        blueprint,
+        phase: engine.phase,
+        composition: {
+          archetype: ev.archetype,
+          primaryAspect: engine.primary.name,
+          secondaryBlend: engine.blend.name,
+          blendInteraction: ev.blendKind,
+          architecture: engine.arch.name,
+          delivery: ev.delivery,
+          modifiers: activeMods,
+          parameters: { ...engine.params },
+        },
+        measurements: {
+          conditionalManifestation: {
+            structuralCorrespondence: ev.correspondence,
+            accessComplexity: ev.access,
+            capacityLoad: ev.capacityLoad,
+            executionTolerance: ev.tolerance,
+          },
+          outputProfile: {
+            effectiveMagnitude: ev.magnitude,
+            containmentMargin: ev.margin,
+            persistenceDuration: ev.persistence,
+            backlashRisk: ev.backlash,
+          },
+          outcome: ev.outcome,
+          apparatusNote: ev.note,
+        },
+        harmonicTranslation: harm,
+        disclaimer: 'Illustrative experimental apparatus readouts and cross-app musical notes; not canonical Reliqua laws.',
+      };
+
+      const cardLines = [
+        `WHITMORE ACADEMY · SPELL DATA SHEET`,
+        `Archetype: ${ev.archetype} [${blueprint}]`,
+        `Mode: ${engine.phase.toUpperCase()} · Outcome: ${ev.outcome}`,
+        `Axes: ${engine.primary.name} + ${engine.blend.name} (${ev.blendKind}) · ${engine.arch.name}`,
+        `Controls: Intensity ${engine.params.intensity}% | Containment ${engine.params.containment}% | Precision ${engine.params.precision}% | Scale ${engine.params.scale}%`,
+        `Modifiers: ${activeMods.length ? activeMods.join(', ') : 'None'}`,
+        ``,
+        `GROUP I · CONDITIONAL MANIFESTATION`,
+        `Correspondence ${ev.correspondence}% | Access ${ev.access}% | Load ${ev.capacityLoad}% | Tolerance ${ev.tolerance}%`,
+        ``,
+        `GROUP II · OUTPUT PROFILE`,
+        `Magnitude ${ev.magnitude}% | Margin ${ev.margin}% | Persistence ${ev.persistence}% | Backlash ${ev.backlash}%`,
+        ``,
+        `HARMONIC WORLDS — EXPERIMENTAL NOTES`,
+        `World: ${harm.worldName} — ${harm.worldTitle} (${harm.modeLabel})`,
+        `Rings: ${harm.notes.map((n) => `${n.role} ${n.note} (#${n.step}, ${n.freq}Hz)`).join(' | ')}`,
+        `Relation: ${harm.relationship}`,
+        `Notes: ${harm.performanceNote}`,
+        `Composer Ref: ${harm.bridgeLink}`,
+        ``,
+        `Note: Illustrative experimental readout, not Reliqua canon.`,
+      ];
+
+      const promptEffectText = [
+        `You are an experimental apparatus analyst at Whitmore Academy (Reliqua universe).`,
+        `Interpret the following Arcane Composition Lab Rev 03 working as an illustrative, non-canonical field reading.`,
+        `Do NOT invent permanent universe-wide magical laws or treat musical harmony as proof of magical safety.`,
+        ``,
+        `TASK — EFFECT READING`,
+        `1. Describe in 1 short paragraph what this working would likely look, feel, and do when manifested.`,
+        `2. Explain how the Primary Aspect (${engine.primary.name}), Secondary Blend (${engine.blend.name} — ${ev.blendKind}), Architecture (${engine.arch.name}), and Modifiers (${activeMods.length ? activeMods.join(', ') : 'None'}) shape its real-world behavior.`,
+        `3. Note its biggest operational trade-off (especially Persistence ${ev.persistence}% vs. Magnitude ${ev.magnitude}% and Containment Margin ${ev.margin}%).`,
+        `4. Describe what happens specifically under its projected outcome: ${ev.outcome}.`,
+        `5. Briefly comment on its Harmonic Worlds translation (${harm.worldName} · ${harm.compactNotes}) without assuming pleasing sound equals safe structure.`,
+        ``,
+        `SPELL DATA SHEET (JSON)`,
+        JSON.stringify(json, null, 2),
+      ].join('\n');
+
+      const promptDeconstructText = [
+        `You are writing a Whitmore Academy deconstruction brief for The Witches Three laboratory.`,
+        `Treat the data below as an illustrative experimental working — do NOT establish permanent canon.`,
+        ``,
+        `TASK — WITCHES THREE DECONSTRUCTION`,
+        `Break down the working below through all three coven lenses to uncover its weaknesses, drawbacks, and likely failure points:`,
+        `1. LAURA (Initiation): Critique the Architecture (${engine.arch.name}), Delivery (${ev.delivery}), Modifiers (${activeMods.length ? activeMods.join(', ') : 'None'}), Structural Correspondence (${ev.correspondence}%), and Access Complexity (${ev.access}%).`,
+        `2. HEATHER (Channeling): Critique the energy blend (${engine.primary.name} + ${engine.blend.name} -> ${ev.blendKind}), Intensity (${engine.params.intensity}%), Containment Margin (${ev.margin}%), and Backlash / Bleed Risk (${ev.backlash}%).`,
+        `3. MARA (Amplification): Analyze what breaks first if someone amplifies or pushes this working (Capacity Load ${ev.capacityLoad}%, Execution Tolerance ${ev.tolerance}%, Persistence ${ev.persistence}%).`,
+        `4. MUSICAL BLIND SPOT: Note how its Harmonic Worlds readout (${harm.worldName} · ${harm.relationship}) could either reflect or dangerously mask its projected outcome (${ev.outcome}).`,
+        `5. COUNTER-LEVERAGE: List 2 concrete adjustments or vulnerabilities an opponent or investigator could exploit.`,
+        ``,
+        `SPELL DATA SHEET (JSON)`,
+        JSON.stringify(json, null, 2),
+      ].join('\n');
+
+      return {
+        blueprint,
+        cardText: cardLines.join('\n'),
+        json,
+        jsonText: JSON.stringify(json, null, 2),
+        promptEffectText,
+        promptDeconstructText,
+      };
+    }
+
+    // ------------------------------------------------------------------
+    // 4. ArcaneAudio — subtle optional non-musical apparatus cues (off by default)
+    // ------------------------------------------------------------------
+    class ArcaneAudio {
+      constructor(engine) {
+        this.engine = engine;
+        this.ac = null;
+        this.master = null;
+        this.on = false;
+        this.paused = false;
+        this.hum = null;
+      }
+      async toggle() {
+        try {
+          if (!this.ac) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return false;
+            this.ac = new AC();
+            this.master = this.ac.createGain();
+            this.master.gain.value = 0;
+            this.master.connect(this.ac.destination);
+          }
+          await this.ac.resume();
+          this.on = !this.on;
+          this.master.gain.setTargetAtTime(this.on ? 0.45 : 0, this.ac.currentTime, 0.04);
+          if (!this.on) this.stopHum();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+      tick(ring) {
+        if (!this.on || this.paused || document.hidden || !this.ac) return;
+        const t = this.ac.currentTime, o = this.ac.createOscillator(), g = this.ac.createGain();
+        o.type = this.engine.phase === 'read' ? 'sine' : 'triangle';
+        o.frequency.setValueAtTime(520 + ring * 160, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.045, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+        o.connect(g); g.connect(this.master);
+        o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (_) {} };
+        o.start(t); o.stop(t + 0.11);
+      }
+      startHum() {
+        if (!this.on || this.paused || document.hidden || !this.ac || this.hum) return;
+        const t = this.ac.currentTime, o = this.ac.createOscillator(), f = this.ac.createBiquadFilter(), g = this.ac.createGain();
+        o.type = this.engine.phase === 'read' ? 'sine' : 'sawtooth';
+        o.frequency.setValueAtTime(this.engine.phase === 'read' ? 196 : 146.8, t);
+        f.type = 'lowpass'; f.frequency.setValueAtTime(320, t);
+        g.gain.setValueAtTime(0.0001, t); g.gain.setTargetAtTime(0.06, t, 0.15);
+        o.connect(f); f.connect(g); g.connect(this.master); o.start(t);
+        this.hum = { o, f, g };
+      }
+      updateHum(charge) {
+        if (!this.hum || !this.ac) return;
+        const t = this.ac.currentTime;
+        this.hum.f.frequency.setTargetAtTime(300 + charge * 1100, t, 0.06);
+        this.hum.o.frequency.setTargetAtTime((this.engine.phase === 'read' ? 196 : 146.8) * (1 + charge * 0.25), t, 0.08);
+      }
+      stopHum() {
+        if (!this.hum || !this.ac) return;
+        const h = this.hum; this.hum = null;
+        const t = this.ac.currentTime;
+        try { h.g.gain.setTargetAtTime(0.0001, t, 0.05); h.o.stop(t + 0.22); } catch (_) {}
+        setTimeout(() => { try { h.o.disconnect(); h.f.disconnect(); h.g.disconnect(); } catch (_) {} }, 260);
+      }
+      playOutcome(tone) {
+        if (!this.on || this.paused || document.hidden || !this.ac) return;
+        const freqs = tone === 'good' ? [261.6, 392, 523.2] : tone === 'warn' ? [220, 311.1] : [130.8, 185];
+        const t = this.ac.currentTime;
+        freqs.forEach((hz, i) => {
+          const o = this.ac.createOscillator(), g = this.ac.createGain();
+          o.type = tone === 'bad' ? 'sawtooth' : 'sine';
+          o.frequency.setValueAtTime(hz, t + i * 0.04);
+          g.gain.setValueAtTime(0.0001, t + i * 0.04);
+          g.gain.exponentialRampToValueAtTime(0.06, t + i * 0.04 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.04 + 0.85);
+          o.connect(g); g.connect(this.master);
+          o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (_) {} };
+          o.start(t + i * 0.04); o.stop(t + i * 0.04 + 0.9);
+        });
+      }
+      setPaused(v) {
+        this.paused = v;
+        if (v) this.stopHum();
+        if (!this.ac) return;
+        if (v) this.ac.suspend().catch(() => {});
+        else if (this.on) this.ac.resume().catch(() => {});
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 5. WorldBackdrop — full-bleed Aspect + Read/Release ambient canvas
+    // ------------------------------------------------------------------
+    class WorldBackdrop {
+      constructor(canvas, engine) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.engine = engine;
+        this.vivid = true;
+        this.ecoScale = 1;
+        this.reduced = matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+        this.w = 1; this.h = 1; this.dpr = 1; this.t = 0; this.pulse = 0;
+        this.motes = Array.from({ length: 42 }, (_, i) => {
+          const r = (k) => { const x = Math.sin((i + 1) * k) * 43758.5453; return x - Math.floor(x); };
+          return { x: r(12.98), y: r(78.23), s: 0.8 + r(39.42) * 1.8, v: 0.25 + r(93.98) * 0.8, p: r(47.11) * TAU };
+        });
+      }
+      ensureSize() {
+        const vw = this.canvas.clientWidth || window.innerWidth || 390;
+        const vh = this.canvas.clientHeight || window.innerHeight || 844;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const pxW = Math.round(vw * dpr), pxH = Math.round(vh * dpr);
+        if (this.canvas.width !== pxW || this.canvas.height !== pxH) {
+          this.canvas.width = pxW; this.canvas.height = pxH;
+          this.w = vw; this.h = vh; this.dpr = dpr;
+        }
+      }
+      step(dt) {
+        if (!this.reduced) this.t += dt;
+        this.pulse = Math.max(0, this.pulse - dt * 0.65);
+      }
+      render() {
+        this.ensureSize();
+        const ctx = this.ctx, w = this.w, h = this.h;
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        const p = this.engine.primary;
+        ctx.fillStyle = p.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const alphaScale = (this.vivid ? 1 : 0.42);
+        const cx = w * 0.38, cy = h * 0.44, maxR = Math.hypot(w, h) * 0.6;
+        const wash = ctx.createRadialGradient(cx, cy, maxR * 0.05, cx, cy, maxR);
+        wash.addColorStop(0, this.engine.phase === 'read' ? 'rgba(92, 168, 240, 0.14)' : p.bgWash);
+        wash.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = wash;
+        ctx.fillRect(0, 0, w, h);
+
+        const count = Math.max(8, Math.round(34 * alphaScale * this.ecoScale));
+        const hue = this.engine.phase === 'read' ? 208 : p.hue;
+        const energy = this.pulse + this.engine.charge * 0.6;
+        ctx.fillStyle = `hsla(${hue}, 82%, 72%, ${0.22 + energy * 0.2})`;
+        for (let i = 0; i < count; i++) {
+          const m = this.motes[i % this.motes.length];
+          const x = ((m.x + Math.sin(this.t * 0.22 * m.v + m.p) * 0.05) % 1 + 1) % 1 * w;
+          const y = ((m.y - this.t * 0.03 * m.v * (p.id === 'fire' ? 2.2 : 0.6)) % 1 + 1) % 1 * h;
+          ctx.beginPath(); ctx.arc(x, y, m.s * (1 + energy * 0.3), 0, TAU); ctx.fill();
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 6. VesselView — reskinned Harmonic Worlds Rev 010 spin dial
+    // ------------------------------------------------------------------
+    class VesselView {
+      constructor(canvas, engine, bus) {
+        this.canvas = canvas;
+        this.g = canvas.getContext('2d');
+        this.engine = engine;
+        this.chrome = document.createElement('canvas');
+        this.cCtx = this.chrome.getContext('2d');
+        this.chromeKey = '';
+        this.px = 0;
+        this.particles = [];
+        this.jumpTrails = [];
+        this.bursts = [];
+        this.reduced = matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+
+        bus.on('dial:change', (e) => {
+          if (e.fromJump && e.fromAngle !== undefined && e.toAngle !== undefined) {
+            this.jumpTrails.push({ ring: e.ring, from: e.fromAngle, to: e.toAngle, age: 0, life: this.reduced ? 0.18 : 0.42 });
+            if (this.jumpTrails.length > 6) this.jumpTrails.shift();
+          }
+        });
+      }
+
+      spawnBurst(ev) {
+        const hue = this.engine.phase === 'read' ? 208 : this.engine.primary.hue;
+        this.bursts.push({ age: 0, life: 1.9, hue, tone: ev.outcomeTone, shape: this.engine.arch.shape });
+        if (this.bursts.length > 4) this.bursts.shift();
+        const cnt = this.reduced ? 18 : 66;
+        for (let i = 0; i < cnt; i++) {
+          const a = (i * TAU) / cnt + this.engine.angles[0];
+          const spd = 35 + Math.random() * 88;
+          this.particles.push({
+            x: 0, y: 0, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+            life: 1, decay: 0.42 + Math.random() * 0.28,
+            hue: i % 2 === 0 ? hue : (this.engine.blend.id === 'pure' ? hue : this.engine.blend.hue),
+          });
+        }
+        if (this.particles.length > 260) this.particles.splice(0, this.particles.length - 260);
+      }
+
+      step(dt) {
+        for (const list of [this.jumpTrails, this.bursts]) {
+          for (let i = list.length - 1; i >= 0; i--) {
+            list[i].age += dt;
+            if (list[i].age >= list[i].life) list.splice(i, 1);
+          }
+        }
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const pt = this.particles[i];
+          pt.life -= dt * pt.decay;
+          if (pt.life <= 0) { this.particles.splice(i, 1); continue; }
+          pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+          pt.vx *= Math.exp(-0.65 * dt); pt.vy *= Math.exp(-0.65 * dt);
+        }
+      }
+
+      ensureSize() {
+        const w = this.canvas.clientWidth || VIRTUAL;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const px = Math.round(w * dpr);
+        if (this.canvas.width !== px || this.canvas.height !== px) {
+          this.canvas.width = px; this.canvas.height = px;
+          this.px = px; this.chromeKey = '';
+        }
+      }
+
+      ensureChrome() {
+        const key = `${this.px}:${this.engine.phase}`;
+        if (this.chromeKey === key) return;
+        this.chromeKey = key;
+        this.chrome.width = this.px; this.chrome.height = this.px;
+        const ctx = this.cCtx;
+        ctx.setTransform(this.px / VIRTUAL, 0, 0, this.px / VIRTUAL, 0, 0);
+        ctx.clearRect(0, 0, VIRTUAL, VIRTUAL);
+        ctx.save();
+        ctx.translate(CENTER, CENTER);
+
+        const isRead = this.engine.phase === 'read';
+        const baseHue = isRead ? 208 : 38;
+        const bg = ctx.createRadialGradient(0, 0, 14, 0, 0, 166);
+        bg.addColorStop(0, `hsla(${baseHue}, 45%, 18%, 0.28)`);
+        bg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, 0, 166, 0, TAU); ctx.fill();
+
+        // Subtle outer 24-rune engraved perimeter (Whitmore signature!)
+        const glyphs = ['ᚠ','ᚱ','ᚹ','ᛃ','ᛇ','ᛉ','ᛟ','ᛞ','ᛒ','ᛗ','ᛚ','ᚷ'];
+        ctx.fillStyle = `hsla(${baseHue}, 56%, 72%, 0.34)`;
+        ctx.font = '9px Georgia';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let k = 0; k < 24; k++) {
+          const a = (k * TAU) / 24 - Math.PI / 2;
+          ctx.save();
+          ctx.translate(Math.cos(a) * 158, Math.sin(a) * 158);
+          ctx.rotate(a + Math.PI / 2);
+          ctx.fillText(glyphs[k % glyphs.length], 0, 0);
+          ctx.restore();
+        }
+
+        // Exact detent ticks for each ring (8, 10, 10)
+        RING_RADII.forEach((r, ringIdx) => {
+          const n = RING_COUNTS[ringIdx];
+          ctx.strokeStyle = `hsla(${baseHue}, 48%, 62%, 0.24)`;
+          ctx.lineWidth = 1;
+          [r - 10, r + 10].forEach((rr) => {
+            ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.stroke();
+          });
+          for (let j = 0; j < n; j++) {
+            const a = (j * TAU) / n - Math.PI / 2;
+            ctx.strokeStyle = `hsla(${baseHue}, 64%, 76%, 0.62)`;
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * (r + 9), Math.sin(a) * (r + 9));
+            ctx.lineTo(Math.cos(a) * (r - 5), Math.sin(a) * (r - 5));
+            ctx.stroke();
+          }
+        });
+        ctx.restore();
+      }
+
+      render(now, evalData) {
+        this.ensureSize();
+        this.ensureChrome();
+        const g = this.g;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, this.px, this.px);
+        g.drawImage(this.chrome, 0, 0);
+
+        g.setTransform(this.px / VIRTUAL, 0, 0, this.px / VIRTUAL, 0, 0);
+        g.save();
+        g.translate(CENTER, CENTER);
+
+        const isRead = this.engine.phase === 'read';
+        const phaseHue = isRead ? 208 : this.engine.primary.hue;
+        const pColor = this.engine.primary.color;
+        const bColor = this.engine.blend.id === 'pure' ? pColor : this.engine.blend.color;
+        const aColor = isRead ? '#78bfff' : '#f0be67';
+        const ringCols = [pColor, bColor, aColor];
+        const pts = RING_RADII.map((r, i) => ({
+          x: Math.sin(this.engine.angles[i]) * r,
+          y: -Math.cos(this.engine.angles[i]) * r,
+        }));
+
+        // Architectural wireframe preview (echoing Rev 02's iconic shapes!)
+        const stress = Math.max(0, (55 - evalData.margin) / 55);
+        g.save();
+        g.rotate(this.reduced ? 0 : now * 0.00018);
+        g.strokeStyle = `hsla(${phaseHue}, 70%, 72%, ${0.18 + this.engine.charge * 0.35})`;
+        g.lineWidth = 1;
+        const sh = this.engine.arch.shape;
+        const sR = 40 + (this.engine.params.scale / 100) * 18;
+        if (sh === 'tri') {
+          for (const off of [-Math.PI / 2, Math.PI / 2]) {
+            g.beginPath();
+            for (let k = 0; k <= 3; k++) {
+              const a = off + (k * TAU) / 3;
+              k ? g.lineTo(Math.cos(a) * sR, Math.sin(a) * sR) : g.moveTo(Math.cos(a) * sR, Math.sin(a) * sR);
+            }
+            g.stroke();
+          }
+        } else if (sh === 'lat') {
+          for (const off of [0, Math.PI / 4]) {
+            g.beginPath();
+            for (let k = 0; k <= 4; k++) {
+              const a = off + (k * TAU) / 4;
+              k ? g.lineTo(Math.cos(a) * sR, Math.sin(a) * sR) : g.moveTo(Math.cos(a) * sR, Math.sin(a) * sR);
+            }
+            g.stroke();
+          }
+        } else if (sh === 'spr') {
+          g.beginPath();
+          for (let k = 0; k <= 48; k++) {
+            const t = k / 48, a = t * TAU * 1.8, rr = 14 + t * sR;
+            k ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          }
+          g.stroke();
+        } else {
+          const rings = sh === 'nst' ? 4 : 3;
+          for (let k = 0; k < rings; k++) {
+            const rr = sR * (0.58 + k * 0.16);
+            g.beginPath(); g.ellipse(0, 0, rr, rr * (sh === 'sph' ? 0.55 : 0.72), k * 0.7, 0, TAU); g.stroke();
+          }
+        }
+        g.restore();
+
+        // Correspondence triangle connecting all three axis dots
+        g.strokeStyle = isRead
+          ? `rgba(120, 191, 255, ${0.32 + this.engine.charge * 0.4})`
+          : `rgba(240, 190, 103, ${0.28 + this.engine.charge * 0.45})`;
+        g.lineWidth = 1 + this.engine.charge * 0.9;
+        g.beginPath();
+        g.moveTo(pts[0].x, pts[0].y);
+        g.lineTo(pts[1].x, pts[1].y);
+        g.lineTo(pts[2].x, pts[2].y);
+        g.closePath();
+        g.stroke();
+
+        // Active rings & dots
+        for (let i = 0; i < 3; i++) {
+          const r = RING_RADII[i];
+          const light = this.engine.lights[i];
+          g.strokeStyle = ringCols[i];
+          g.globalAlpha = 0.28 + light * 0.45 + stress * 0.12;
+          g.lineWidth = 1 + light * 1.3;
+          g.beginPath(); g.arc(0, 0, r + 10, 0, TAU); g.stroke();
+          g.globalAlpha = 1;
+
+          const pt = pts[i];
+          const dr = 6.5 + light * 2.5;
+          g.fillStyle = ringCols[i];
+          g.globalAlpha = 0.24 + light * 0.2;
+          g.beginPath(); g.arc(pt.x, pt.y, dr * 2.1, 0, TAU); g.fill();
+          g.globalAlpha = 1;
+          g.beginPath(); g.arc(pt.x, pt.y, dr, 0, TAU); g.fill();
+          g.fillStyle = '#fff';
+          g.beginPath(); g.arc(pt.x, pt.y, dr * 0.35, 0, TAU); g.fill();
+        }
+
+        // Jump-trail comet arcs
+        for (const jt of this.jumpTrails) {
+          const p = jt.age / jt.life, fade = Math.pow(1 - p, 1.4);
+          g.strokeStyle = `hsla(${phaseHue}, 95%, 82%, ${fade * 0.9})`;
+          g.lineWidth = 2.6 * fade;
+          g.beginPath();
+          g.arc(0, 0, RING_RADII[jt.ring], jt.from - Math.PI / 2, jt.to - Math.PI / 2, jt.to < jt.from);
+          g.stroke();
+        }
+
+        // Release / Scan bursts
+        for (const b of this.bursts) {
+          const p = b.age / b.life, fade = Math.pow(1 - p, 1.4);
+          g.strokeStyle = b.tone === 'bad'
+            ? `rgba(225, 123, 116, ${fade})`
+            : `hsla(${b.hue}, 92%, 78%, ${fade})`;
+          g.lineWidth = 2.2 * fade;
+          g.beginPath(); g.arc(0, 0, 18 + p * 136, 0, TAU); g.stroke();
+        }
+
+        // Multi-aspect particles
+        for (const pt of this.particles) {
+          g.strokeStyle = `hsla(${pt.hue}, 92%, 76%, ${pt.life * 0.85})`;
+          g.lineWidth = Math.max(0.7, 1.8 * pt.life);
+          g.beginPath(); g.moveTo(pt.x - pt.vx * 0.035, pt.y - pt.vy * 0.035); g.lineTo(pt.x, pt.y); g.stroke();
+        }
+
+        // Central Core (sapphire in Read mode, warm gold in Release mode)
+        const cR = 11 + this.engine.charge * 6;
+        const hR = 28 + this.engine.charge * 28;
+        const halo = g.createRadialGradient(0, 0, cR * 0.3, 0, 0, hR);
+        halo.addColorStop(0, '#fff');
+        halo.addColorStop(0.32, isRead ? 'rgba(120, 191, 255, 0.55)' : 'rgba(240, 190, 103, 0.6)');
+        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = halo; g.beginPath(); g.arc(0, 0, hR, 0, TAU); g.fill();
+        g.fillStyle = isRead ? '#e6f4ff' : '#fff5df';
+        g.beginPath(); g.arc(0, 0, cR, 0, TAU); g.fill();
+        g.restore();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 7. DialInteraction — instant tap-to-jump, hold & glide, multitouch
+    // ------------------------------------------------------------------
+    class DialInteraction {
+      constructor(canvas, engine, audio, bus, onCommit) {
+        this.canvas = canvas;
+        this.engine = engine;
+        this.audio = audio;
+        this.bus = bus;
+        this.onCommit = onCommit;
+        this.pointers = new Map();
+        this.bind();
+      }
+      toVirtual(e) {
+        const b = this.canvas.getBoundingClientRect();
+        const x = ((e.clientX - b.left) * VIRTUAL) / (b.width || VIRTUAL) - CENTER;
+        const y = ((e.clientY - b.top) * VIRTUAL) / (b.height || VIRTUAL) - CENTER;
+        return { x, y, r: Math.hypot(x, y), a: Math.atan2(y, x) };
+      }
+      bind() {
+        const c = this.canvas;
+        c.addEventListener('pointerdown', (e) => {
+          const p = this.toVirtual(e);
+          if (p.r < 30 && this.engine.corePointerId === null) {
+            this.engine.corePointerId = e.pointerId;
+            this.engine.charge = 0.08;
+            this.audio.startHum();
+            try { c.setPointerCapture(e.pointerId); } catch (_) {}
+            return;
+          }
+          if (p.r < 34 || p.r > 162) return;
+          const ring = RING_RADII.reduce((b, r, j) => Math.abs(r - p.r) < Math.abs(RING_RADII[b] - p.r) ? j : b, 0);
+          for (const ex of this.pointers.values()) if (ex.ring === ring) return;
+
+          const count = RING_COUNTS[ring], sAng = TAU / count;
+          const curA = this.engine.angles[ring];
+          const curIdx = this.engine.indexOf(ring);
+          const dx = Math.sin(curA) * RING_RADII[ring], dy = -Math.cos(curA) * RING_RADII[ring];
+          const wasOnDot = Math.hypot(p.x - dx, p.y - dy) < 22;
+
+          if (!wasOnDot) {
+            const clock = Math.atan2(p.x, -p.y);
+            const targetIdx = ((Math.round(clock / sAng) % count) + count) % count;
+            let delta = targetIdx - curIdx;
+            if (delta > count / 2) delta -= count;
+            if (delta < -count / 2) delta += count;
+            const nextA = (Math.round(curA / sAng) + delta) * sAng;
+            this.engine.angles[ring] = nextA;
+            this.engine.syncIndicesFromAngles(true, { fromJump: true, fromAngle: curA, toAngle: nextA });
+            this.audio.tick(ring);
+          } else {
+            this.audio.tick(ring);
+          }
+
+          const now = performance.now();
+          this.pointers.set(e.pointerId, {
+            ring, a: p.a, x: p.x, y: p.y, moved: false, samples: [{ a: p.a, t: now }],
+          });
+          this.engine.vel[ring] = 0;
+          this.engine.lights[ring] = 1;
+          try { c.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+
+        c.addEventListener('pointermove', (e) => {
+          const entry = this.pointers.get(e.pointerId);
+          if (!entry) return;
+          const p = this.toVirtual(e);
+          if (!entry.moved && Math.hypot(p.x - entry.x, p.y - entry.y) < 5) return;
+          entry.moved = true;
+          const now = performance.now();
+          const d = ((p.a - entry.a + Math.PI * 3) % TAU) - Math.PI;
+          this.engine.angles[entry.ring] += d;
+          entry.a = p.a;
+          entry.samples.push({ a: p.a, t: now });
+          while (entry.samples.length > 4 && now - entry.samples[0].t > 90) entry.samples.shift();
+          const first = entry.samples[0];
+          const dtSec = Math.max(0.012, (now - first.t) / 1000);
+          const span = ((p.a - first.a + Math.PI * 3) % TAU) - Math.PI;
+          this.engine.vel[entry.ring] = Math.max(-7.5, Math.min(7.5, span / dtSec));
+          this.engine.lights[entry.ring] = 1;
+          if (this.engine.syncIndicesFromAngles(true, { fromGlide: true })) this.audio.tick(entry.ring);
+        });
+
+        const end = (e, cancel = false) => {
+          if (this.engine.corePointerId === e.pointerId) {
+            this.engine.corePointerId = null;
+            this.audio.stopHum();
+            if (!cancel) this.onCommit();
+            else this.engine.charge = 0;
+          }
+          const entry = this.pointers.get(e.pointerId);
+          if (!entry) return;
+          if (cancel || !entry.moved) this.engine.vel[entry.ring] = 0;
+          else if (performance.now() - entry.samples[entry.samples.length - 1].t > 95) this.engine.vel[entry.ring] = 0;
+          this.pointers.delete(e.pointerId);
+        };
+        c.addEventListener('pointerup', (e) => end(e, false));
+        c.addEventListener('pointercancel', (e) => end(e, true));
+        c.addEventListener('lostpointercapture', (e) => end(e, true));
+      }
+      clearAll() {
+        this.pointers.clear();
+        this.engine.corePointerId = null;
+        this.engine.charge = 0;
+        this.engine.vel.fill(0);
+        this.audio.stopHum();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 8. Bootstrap & RegisterStore (reload, compare 2, JSON export)
+    // ------------------------------------------------------------------
+    const $ = (id) => document.getElementById(id);
+    const bus = new EventBridge();
+    const engine = new SpellEngine(bus);
+    const translator = new HarmonicTranslator();
+    const audio = new ArcaneAudio(engine);
+    const backdrop = new WorldBackdrop($('world-bg'), engine);
+    const view = new VesselView($('dial'), engine, bus);
+    let records = [];
+    let selectedCompare = new Set();
+    let sheetOpen = false;
+    let sheetTab = 'card';
+    let promptMode = 'effect';
+    let lastSheet = null;
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) records = saved.slice(0, 100);
+    } catch (_) {}
+
+    function activeSheetText() {
+      if (!lastSheet) updateDataSheet();
+      if (sheetTab === 'card') return lastSheet.cardText;
+      if (sheetTab === 'json') return lastSheet.jsonText;
+      return promptMode === 'effect' ? lastSheet.promptEffectText : lastSheet.promptDeconstructText;
+    }
+
+    function detectTelegramSendMode() {
+      const wa = window.Telegram?.WebApp;
+      if (!wa) return { mode: 'browser', canSendData: false, message: 'Browser / offline preview: copy the Bot Channel Card (or download JSON) to share it in your Telegram bot channel.' };
+      if (typeof wa.sendData === 'function' && !wa.initDataUnsafe?.query_id) {
+        return { mode: 'reply', canSendData: true, message: 'Reply-keyboard Mini App detected: Send to Bot delivers a compact datasheet payload (<=4 KB) directly to your bot.' };
+      }
+      return { mode: 'inline', canSendData: false, message: 'Launched from BotFather inline button (no server host): Telegram disables sendData() in this mode — use Copy Channel Card to post/send your spell datasheet, or Download Sheet JSON.' };
+    }
+
+    function updateDataSheet(ev = engine.evaluate(), harm = translator.translate(engine, ev)) {
+      lastSheet = buildSpellDataSheet(engine, ev, harm, 'Current working');
+      $('sheet-source-label').textContent = `· ${ev.archetype} (${lastSheet.blueprint})`;
+      $('sheet-tab-card').setAttribute('aria-pressed', String(sheetTab === 'card'));
+      $('sheet-tab-json').setAttribute('aria-pressed', String(sheetTab === 'json'));
+      $('sheet-tab-prompt').setAttribute('aria-pressed', String(sheetTab === 'prompt'));
+      $('prompt-subtabs').hidden = sheetTab !== 'prompt';
+      $('prompt-mode-effect').setAttribute('aria-pressed', String(promptMode === 'effect'));
+      $('prompt-mode-deconstruct').setAttribute('aria-pressed', String(promptMode === 'deconstruct'));
+      $('datasheet-pre').textContent = sheetTab === 'card'
+        ? lastSheet.cardText
+        : sheetTab === 'json'
+          ? lastSheet.jsonText
+          : (promptMode === 'effect' ? lastSheet.promptEffectText : lastSheet.promptDeconstructText);
+      $('copy-sheet-btn').textContent = sheetTab === 'card'
+        ? 'Copy Channel Card'
+        : sheetTab === 'json'
+          ? 'Copy JSON Sheet'
+          : (promptMode === 'effect' ? 'Copy Effect Prompt' : 'Copy Deconstruction Prompt');
+      $('open-composer-link').href = harm.bridgeLink;
+      $('open-witches-link').href = `Whitmore_Witches_Three_Laboratory.html#bp=${lastSheet.blueprint}`;
+      const tgInfo = detectTelegramSendMode();
+      $('bot-hint').textContent = sheetTab === 'prompt'
+        ? 'No server required: paste this prompt straight into an AI chat to get a rich, grounded field reading or Witches Three deconstruction.'
+        : tgInfo.message;
+      $('send-bot-btn').textContent = tgInfo.canSendData ? 'Send to Bot' : 'Send to Bot (Inline Mode)';
+    }
+
+    function commitWorking() {
+      const ev = engine.evaluate();
+      engine.lastResult = ev;
+      engine.charge = 0;
+      backdrop.pulse = 0.9;
+      view.spawnBurst(ev);
+      audio.playOutcome(ev.outcomeTone);
+      engine.setStatus(engine.phase === 'read' ? `DIAGNOSTIC: ${ev.outcome.toUpperCase()}` : `RELEASED: ${ev.outcome.toUpperCase()}`, 1800);
+      renderUI(ev);
+    }
+
+    const interaction = new DialInteraction($('dial'), engine, audio, bus, commitWorking);
+
+    function barColor(val, ideal) {
+      if (ideal === 'high') return val >= 65 ? 'var(--good)' : val >= 38 ? 'var(--warn)' : 'var(--bad)';
+      return val <= 35 ? 'var(--good)' : val <= 65 ? 'var(--warn)' : 'var(--bad)';
+    }
+
+    function renderGroup(container, items) {
+      container.replaceChildren();
+      for (const it of items) {
+        const div = document.createElement('div');
+        div.innerHTML = `<div class="metric-line"><span>${it.label}</span><output>${it.value}%</output></div><div class="meter"><i style="width:${it.value}%;background:${barColor(it.value, it.ideal)}"></i></div>`;
+        container.appendChild(div);
+      }
+    }
+
+    function renderUI(ev = engine.evaluate()) {
+      document.body.setAttribute('data-phase', engine.phase);
+      const isRead = engine.phase === 'read';
+      $('phase-read').setAttribute('aria-pressed', String(isRead));
+      $('phase-release').setAttribute('aria-pressed', String(!isRead));
+      $('phase-badge').textContent = isRead ? 'READING' : 'RELEASE ARMED';
+      $('act-btn').textContent = isRead ? 'Scan Working (Read)' : 'Release Working';
+      $('axis-summary').textContent = `${engine.primary.name} · ${engine.blend.name} · ${engine.arch.name}`;
+      $('arch-name').textContent = ev.archetype;
+      $('interaction-pill').textContent = ev.blendKind;
+      $('outcome-pill').textContent = ev.outcome;
+      $('outcome-pill').className = `tag-pill ${ev.outcomeTone}`;
+      $('delivery-pill').textContent = ev.delivery;
+      $('apparatus-note').textContent = ev.note;
+      $('blueprint-input').value = engine.encodeBlueprint();
+      renderGroup($('group-1'), ev.group1);
+      renderGroup($('group-2'), ev.group2);
+
+      // Harmonic Worlds Rev 010 experimental translation
+      const harm = translator.translate(engine, ev);
+      $('harm-world-badge').textContent = `${harm.worldName} · ${harm.worldTitle}`;
+      $('harm-rel-pill').textContent = harm.relationship;
+      $('harm-mode-pill').textContent = harm.modeLabel;
+      harm.notes.forEach((n, i) => {
+        $(`harm-note-${i}`).textContent = n.note;
+        $(`harm-meta-${i}`).textContent = `Pos #${n.step} · ${n.freq} Hz`;
+      });
+      $('harm-perf-note').textContent = harm.performanceNote;
+      updateDataSheet(ev, harm);
+
+      // Sync sliders & modifier pills
+      for (const [k, sId, oId] of [['intensity', 's-intensity', 'o-intensity'], ['containment', 's-containment', 'o-containment'], ['precision', 's-precision', 'o-precision'], ['scale', 's-scale', 'o-scale']]) {
+        $(sId).value = engine.params[k];
+        $(oId).textContent = `${engine.params[k]}%`;
+      }
+      document.querySelectorAll('.mod-btn').forEach((b) => {
+        b.setAttribute('aria-pressed', String(Boolean(engine.mods[b.dataset.mod])));
+      });
+    }
+
+    function persist() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (_) {} }
+
+    function renderCompare() {
+      const box = $('compare-box');
+      const ids = [...selectedCompare].slice(0, 2);
+      $('compare-btn').textContent = `Compare Selected (${ids.length}/2)`;
+      $('compare-btn').disabled = ids.length < 2;
+      if (ids.length < 2) { box.hidden = true; return; }
+      const a = records[ids[0]], b = records[ids[1]];
+      if (!a || !b) { box.hidden = true; return; }
+      box.hidden = false;
+      const rows = [
+        ['Correspondence', a.correspondence, b.correspondence],
+        ['Capacity Load', a.capacityLoad, b.capacityLoad],
+        ['Magnitude', a.magnitude, b.magnitude],
+        ['Containment Margin', a.margin, b.margin],
+        ['Persistence', a.persistence, b.persistence],
+        ['Backlash Risk', a.backlash, b.backlash],
+      ];
+      box.innerHTML = `<div class="compare-grid"><strong>Metric</strong><strong>${a.archetype}</strong><strong>${b.archetype}</strong><strong>Delta</strong>${rows.map(([l, x, y]) => `<span>${l}</span><span>${x}%</span><span>${y}%</span><span>${y - x >= 0 ? '+' : ''}${y - x}%</span>`).join('')}</div>`;
+    }
+
+    function renderRegister() {
+      $('reg-count').textContent = `(${records.length})`;
+      $('empty').hidden = records.length > 0;
+      $('log-table').hidden = records.length === 0;
+      const body = $('log-body');
+      body.replaceChildren();
+      records.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        const tdC = document.createElement('td');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = selectedCompare.has(idx);
+        cb.setAttribute('aria-label', `Compare ${r.archetype}`);
+        cb.onclick = (e) => {
+          e.stopPropagation();
+          if (cb.checked) {
+            if (selectedCompare.size >= 2) { const first = [...selectedCompare][0]; selectedCompare.delete(first); }
+            selectedCompare.add(idx);
+          } else selectedCompare.delete(idx);
+          renderRegister();
+        };
+        tdC.appendChild(cb);
+        tr.appendChild(tdC);
+        for (const v of [r.archetype, `${r.primary} + ${r.blend}`, r.arch, `${r.correspondence}%`, `${r.magnitude}%`, `${r.margin}%`, r.outcome]) {
+          const td = document.createElement('td');
+          td.textContent = v;
+          tr.appendChild(td);
+        }
+        tr.onclick = () => {
+          if (r.blueprint && engine.decodeBlueprint(r.blueprint)) {
+            engine.setStatus('WORKING RELOADED', 1200);
+            renderUI();
+          }
+        };
+        body.appendChild(tr);
+      });
+      renderCompare();
+    }
+
+    // Wire UI events
+    $('phase-read').onclick = () => engine.setPhase('read');
+    $('phase-release').onclick = () => engine.setPhase('release');
+    $('act-btn').onclick = () => commitWorking();
+    $('intensity').onclick = () => {
+      backdrop.vivid = !backdrop.vivid;
+      $('intensity').setAttribute('aria-pressed', String(backdrop.vivid));
+      $('intensity').textContent = backdrop.vivid ? 'Vivid' : 'Quiet';
+    };
+    $('sound').onclick = async () => {
+      await audio.toggle();
+      $('sound').setAttribute('aria-pressed', String(audio.on));
+      $('sound').textContent = audio.on ? '♫ Audio on' : '♫ Audio off';
+    };
+    $('reset-btn').onclick = () => {
+      engine.indices = [0, 0, 0]; engine.angles = [0, 0, 0]; engine.vel.fill(0);
+      engine.params = { intensity: 55, containment: 65, precision: 70, scale: 45 };
+      engine.mods = { delay: false, conditional: false, bound: false, recursive: false };
+      engine.setStatus('INSTRUMENT RESET', 900);
+      renderUI();
+    };
+    $('record-btn').onclick = () => {
+      const ev = engine.evaluate();
+      const harm = translator.translate(engine, ev);
+      records.unshift({
+        time: new Date().toISOString(),
+        blueprint: engine.encodeBlueprint(),
+        primary: engine.primary.name,
+        blend: engine.blend.name,
+        arch: engine.arch.name,
+        archetype: ev.archetype,
+        correspondence: ev.correspondence,
+        capacityLoad: ev.capacityLoad,
+        magnitude: ev.magnitude,
+        margin: ev.margin,
+        persistence: ev.persistence,
+        backlash: ev.backlash,
+        outcome: ev.outcome,
+        harmonicTranslation: {
+          worldId: harm.worldId,
+          worldName: harm.worldName,
+          modeLabel: harm.modeLabel,
+          rings: harm.rings,
+          notes: harm.notes.map((n) => n.note),
+          relationship: harm.relationship,
+          bridgeLink: harm.bridgeLink,
+        },
+      });
+      records = records.slice(0, 100);
+      selectedCompare.clear();
+      persist();
+      renderRegister();
+      engine.setStatus('WORKING RECORDED', 1000);
+    };
+    const setSheetOpen = (open) => {
+      sheetOpen = Boolean(open);
+      $('datasheet-box').hidden = !sheetOpen;
+      if (sheetOpen) {
+        updateDataSheet();
+        $('datasheet-box').scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+      }
+    };
+    $('sheet-toggle-btn').onclick = () => setSheetOpen(!sheetOpen);
+    $('open-sheet-btn').onclick = () => setSheetOpen(true);
+    $('close-sheet-btn').onclick = () => setSheetOpen(false);
+    $('sheet-tab-card').onclick = () => { sheetTab = 'card'; updateDataSheet(); };
+    $('sheet-tab-json').onclick = () => { sheetTab = 'json'; updateDataSheet(); };
+    $('sheet-tab-prompt').onclick = () => { sheetTab = 'prompt'; updateDataSheet(); };
+    $('prompt-mode-effect').onclick = () => { promptMode = 'effect'; updateDataSheet(); };
+    $('prompt-mode-deconstruct').onclick = () => { promptMode = 'deconstruct'; updateDataSheet(); };
+    async function copyText(text, okMsg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        engine.setStatus(okMsg, 1100);
+      } catch (_) {
+        engine.setStatus('READY TO COPY FROM BOX', 1200);
+      }
+    }
+    $('copy-harm-btn').onclick = () => {
+      const ev = engine.evaluate();
+      const harm = translator.translate(engine, ev);
+      copyText(`${ev.archetype} [${engine.encodeBlueprint()}]\n${harm.compactNotes}\n${harm.performanceNote}\n${harm.bridgeLink}`, 'HARMONIC NOTES COPIED');
+    };
+    $('copy-sheet-btn').onclick = () => {
+      if (!lastSheet) updateDataSheet();
+      const label = sheetTab === 'card'
+        ? 'CHANNEL CARD COPIED'
+        : sheetTab === 'json'
+          ? 'JSON SHEET COPIED'
+          : (promptMode === 'effect' ? 'AI EFFECT PROMPT COPIED' : 'DECONSTRUCTION PROMPT COPIED');
+      copyText(activeSheetText(), label);
+    };
+    $('copy-bridge-btn').onclick = () => {
+      if (!lastSheet) updateDataSheet();
+      copyText(lastSheet.json.harmonicTranslation.bridgeLink, 'COMPOSER LINK COPIED');
+    };
+    $('download-sheet-btn').onclick = () => {
+      if (!lastSheet) updateDataSheet();
+      const blob = new Blob([lastSheet.jsonText], { type: 'application/json' });
+      const u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = `${lastSheet.blueprint}_Spell_DataSheet.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
+      engine.setStatus('DATA SHEET DOWNLOADED', 1000);
+    };
+    $('send-bot-btn').onclick = () => {
+      if (!lastSheet) updateDataSheet();
+      const tgInfo = detectTelegramSendMode();
+      if (tgInfo.canSendData) {
+        const payload = JSON.stringify({
+          schema: 'whitmore.spell-datasheet.v1',
+          bp: lastSheet.blueprint,
+          arch: lastSheet.json.composition.archetype,
+          axes: `${lastSheet.json.composition.primaryAspect}+${lastSheet.json.composition.secondaryBlend}`,
+          out: lastSheet.json.measurements.outcome,
+          harm: {
+            w: lastSheet.json.harmonicTranslation.worldId,
+            r: lastSheet.json.harmonicTranslation.rings,
+            n: lastSheet.json.harmonicTranslation.notes.map((x) => x.note),
+          },
+        });
+        if (payload.length <= 4096) {
+          try {
+            window.Telegram.WebApp.sendData(payload);
+            engine.setStatus('SENT TO BOT', 1200);
+            return;
+          } catch (_) {}
+        }
+      }
+      // Honest inline-button / browser fallback: copy the formatted Bot Channel Card
+      copyText(lastSheet.cardText, 'CARD COPIED FOR BOT CHANNEL');
+      $('bot-hint').textContent = tgInfo.mode === 'inline'
+        ? 'Copied to clipboard! Inline-button Mini Apps cannot call sendData() without a server, so paste this Spell Data Sheet straight into your bot chat or channel.'
+        : 'Copied to clipboard! Paste this Spell Data Sheet directly into your Telegram bot channel (no server required).';
+    };
+    $('compare-btn').onclick = () => renderCompare();
+    $('copy-bp').onclick = async () => {
+      const code = engine.encodeBlueprint();
+      $('blueprint-input').value = code;
+      try { await navigator.clipboard.writeText(code); engine.setStatus('BLUEPRINT COPIED', 900); } catch (_) { engine.setStatus('CODE READY TO COPY', 900); }
+    };
+    $('load-bp').onclick = () => {
+      if (engine.decodeBlueprint($('blueprint-input').value)) {
+        engine.setStatus('BLUEPRINT LOADED', 1100);
+        renderUI();
+      } else {
+        engine.setStatus('INVALID BLUEPRINT', 1200);
+      }
+    };
+    $('export-btn').onclick = () => {
+      const ev = engine.evaluate();
+      const harm = translator.translate(engine, ev);
+      const sheet = buildSpellDataSheet(engine, ev, harm, 'Current working');
+      const blob = new Blob([JSON.stringify({
+        schema: 'whitmore.arcane-register.v2',
+        apparatus: 'Arcane Composition Lab',
+        revision: '03',
+        currentDataSheet: sheet.json,
+        experiments: records,
+      }, null, 2)], { type: 'application/json' });
+      const u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = 'Whitmore_Arcane_Composition_Rev03_Experiments.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
+    };
+    $('clear-btn').onclick = () => {
+      if (records.length && confirm('Clear all recorded workings?')) {
+        records = []; selectedCompare.clear(); persist(); renderRegister();
+      }
+    };
+
+    for (const [k, sId] of [['intensity', 's-intensity'], ['containment', 's-containment'], ['precision', 's-precision'], ['scale', 's-scale']]) {
+      $(sId).addEventListener('input', () => {
+        engine.params[k] = +$(sId).value;
+        renderUI();
+      });
+    }
+    document.querySelectorAll('.mod-btn').forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.mod;
+        engine.mods[k] = !engine.mods[k];
+        renderUI();
+      };
+    });
+
+    bus.on('dial:change', () => renderUI());
+    bus.on('phase:change', () => renderUI());
+    bus.on('core:charge', (e) => audio.updateHum(e.charge));
+
+    // Lifecycle & adaptive FPS
+    let frameId = 0, last = performance.now(), paused = false, acc = 0, fCount = 0;
+    function tick(now) {
+      if (paused) return;
+      const dt = Math.min(0.04, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      acc += dt; fCount++;
+      if (acc >= 1.5) {
+        const avgMs = (acc / fCount) * 1000;
+        if (avgMs > 28) backdrop.ecoScale = Math.max(0.45, backdrop.ecoScale - 0.15);
+        else if (avgMs < 19) backdrop.ecoScale = Math.min(1, backdrop.ecoScale + 0.08);
+        document.body.classList.toggle('eco-blur', backdrop.ecoScale < 0.75);
+        acc = 0; fCount = 0;
+      }
+      const active = [false, false, false];
+      for (const p of interaction.pointers.values()) active[p.ring] = true;
+      engine.stepPhysics(dt, active);
+      backdrop.step(dt);
+      view.step(dt);
+      backdrop.render();
+      const ev = engine.evaluate();
+      view.render(now, ev);
+      const stText = engine.corePointerId !== null
+        ? (engine.phase === 'read' ? 'SCANNING CONFIGURATION...' : 'CONVERGING WORKING...')
+        : now < engine.statusUntil ? engine.status : `${engine.phase === 'read' ? 'READING' : 'ARMED'} · ${engine.encodeBlueprint()}`;
+      if ($('status-line').textContent !== stText) $('status-line').textContent = stText;
+      frameId = requestAnimationFrame(tick);
+    }
+
+    function setPaused(next) {
+      if (paused === next) return;
+      paused = next;
+      if (paused) { cancelAnimationFrame(frameId); interaction.clearAll(); }
+      else { last = performance.now(); frameId = requestAnimationFrame(tick); }
+      audio.setPaused(paused);
+    }
+    document.addEventListener('visibilitychange', () => setPaused(document.hidden));
+    window.addEventListener('pagehide', () => setPaused(true));
+    window.addEventListener('pageshow', () => setPaused(document.hidden));
+    window.addEventListener('blur', () => interaction.clearAll());
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === 'v') $('intensity').click();
+      else if (k === 'm') $('sound').click();
+      else if (k === 'r') engine.setPhase(engine.phase === 'read' ? 'release' : 'read');
+      else if (k === ' ' && e.target === $('dial')) { e.preventDefault(); commitWorking(); }
+    });
+
+    function applyIncomingHash() {
+      const raw = String(window.location?.hash || '').replace(/^#/, '');
+      if (!raw) return false;
+      const m = raw.match(/(?:^|&)bp=(WA3-\d{3}-\d+-\d+-\d+-\d+-[0-9a-f])/i);
+      if (m && engine.decodeBlueprint(m[1])) {
+        engine.setStatus(`LOADED ${m[1].toUpperCase()}`, 1600);
+        renderUI();
+        return true;
+      }
+      return false;
+    }
+
+    renderUI();
+    renderRegister();
+    applyIncomingHash();
+    window.addEventListener('hashchange', applyIncomingHash);
+    window.__ARCANE_LAB_REV03__ = {
+      version: '03',
+      bus, engine, translator, audio, backdrop, view,
+      getRecordCount: () => records.length,
+      buildDataSheet: () => buildSpellDataSheet(engine, engine.evaluate(), translator.translate(engine), 'Current working'),
+      applyIncomingHash,
+    };
+    frameId = requestAnimationFrame(tick);
+  })();
+  </script>
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+  <script src="laboratory-navigation.js" defer></script>
+</body>
+</html>
