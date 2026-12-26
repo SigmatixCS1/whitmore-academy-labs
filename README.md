@@ -20,11 +20,11 @@ All six applications provide a portal return link and a direct application selec
 | Instrument | Revision | File |
 |---|---|---|
 | The Composer — Chromatic Resonance | 004 | `Reliqua_The_Composer_Rev04.html` |
-| The Composer — Harmonic Palettes | 006 | `Reliqua_The_Composer_Harmonic_Palettes_Rev05.html` |
+| The Composer — Harmonic Palettes | 008 | `Reliqua_The_Composer_Harmonic_Palettes_Rev05.html` |
 
-Both Composer instruments retain their supplied scales, palettes, audio synthesis, ring and core interactions, and visual effects. Platform integration adds the shared navigation and Telegram SDK, viewport safe-area spacing, 44px button targets, and canvas overscroll containment. Animation and audio are paused while an instrument is hidden or being left; active touches and core holds are canceled. Animation and previously enabled audio resume when the instrument is visible again.
+Both Composer instruments retain their supplied scales, palettes, audio synthesis, ring and core interactions, and visual effects. Platform integration adds the shared navigation and Telegram SDK, viewport safe-area spacing, 44px button targets, and canvas overscroll containment. Animation and audio are paused while an instrument is hidden or being left; active touches, harp arpeggio timers, and core holds are canceled. Animation and previously enabled audio resume when the instrument is visible again without restarting stopped playback.
 
-Harmonic Palettes Revision 006 retains the existing `Rev05.html` URL. Tap the outer, middle, and inner ring dots for Strum, Chime, and Pulse; drag a ring to tune it and press the core to manifest resonance.
+Harmonic Palettes — Harp Resonance · Revision 008 retains the existing `Rev05.html` URL. Tap the outer and middle ring dots for Strum and Chime; tap the inner ring dot for a plucked harp note or hold it for a continuous ascending/descending harp arpeggio. Drag a ring to tune it and press the core to manifest resonance.
 
 The central entry point is [`index.html`](index.html). [`manifest.json`](manifest.json) provides a machine-readable application registry.
 
