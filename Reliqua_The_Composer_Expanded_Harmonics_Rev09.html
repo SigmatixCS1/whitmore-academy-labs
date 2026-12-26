@@ -1,0 +1,1840 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b14">
+  <title>Reliqua — The Composer | Expanded Harmonics Rev 009</title>
+  <link rel="stylesheet" href="laboratory-navigation.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080b14;
+      --bg-glow: rgba(124, 148, 224, 0.14);
+      --panel: rgba(19, 25, 40, 0.72);
+      --line: rgba(145, 162, 198, 0.24);
+      --gold: #e2cfa8;
+      --text: #e2e8f4;
+      --muted: #8a99b5;
+      --accent: #7ec8ff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 50% 34%, var(--bg-glow), transparent 46%),
+        linear-gradient(180deg, #0b101d 0%, var(--bg) 52%, #05070d 100%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.55s ease;
+    }
+    main {
+      max-width: 580px;
+      margin: 0 auto;
+      padding:
+        max(14px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(18px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .brand {
+      min-width: 0;
+    }
+    .title {
+      font-size: 15px;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      line-height: 1.2;
+    }
+    .subtitle {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+    button {
+      cursor: pointer;
+      font: inherit;
+      touch-action: manipulation;
+      min-height: 44px;
+      color: var(--text);
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    button:focus-visible,
+    canvas:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+    #sound {
+      flex: 0 0 auto;
+      background: rgba(27, 36, 54, 0.9);
+      border: 1px solid rgba(132, 152, 190, 0.42);
+      border-radius: 10px;
+      color: #f3f6fc;
+      padding: 9px 14px;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    #sound[aria-pressed="true"] {
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(226, 207, 168, 0.18);
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      margin: 4px 0 10px;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 16px;
+      touch-action: none;
+      overscroll-behavior: contain;
+    }
+    #modes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .palette-btn {
+      border-radius: 9px;
+      padding: 10px 6px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .palette-btn span {
+      display: block;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      opacity: 0.72;
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+    #readout {
+      text-align: center;
+      margin: 14px 0 6px;
+      min-height: 36px;
+    }
+    #notes {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: #ced7e8;
+      text-transform: uppercase;
+      min-height: 16px;
+    }
+    #relation {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-top: 5px;
+      min-height: 14px;
+      text-transform: uppercase;
+    }
+    .hint {
+      text-align: center;
+      color: #8291aa;
+      font-size: 11px;
+      line-height: 1.5;
+      margin-top: 4px;
+    }
+    .exp-badge {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: rgba(138, 153, 181, 0.7);
+      text-transform: uppercase;
+    }
+    @media (max-width: 390px) {
+      .title { font-size: 13px; letter-spacing: 0.16em; }
+      #sound { padding: 9px 11px; font-size: 12px; }
+      .palette-btn { font-size: 11px; padding: 9px 4px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html, body, button { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <nav class="lab-navigation" aria-label="Laboratory navigation">
+      <a class="lab-navigation__back" href="index.html">← Back to Laboratory Portal</a>
+      <label class="lab-navigation__selector">
+        <span>Laboratory or instrument</span>
+        <select data-laboratory-selector aria-label="Choose a laboratory or instrument">
+          <option value="Whitmore_Anomalous_Composition_Rev03.html">Anomalous Composition</option>
+          <option value="Whitmore_Arcane_Composition_Lab_Rev02.html">Arcane Composition Lab</option>
+          <option value="Whitmore_Threshold_Lab_Revision_04.html">Threshold Construction Lab</option>
+          <option value="Whitmore_Witches_Three_Laboratory.html">The Witches Three</option>
+          <option value="Reliqua_The_Composer_Rev04.html">The Composer — Chromatic Resonance · Rev 004</option>
+          <option value="Reliqua_The_Composer_Harmonic_Palettes_Rev05.html">The Composer — Harmonic Palettes · Rev 008</option>
+          <option value="Reliqua_The_Composer_Expanded_Harmonics_Rev09.html" selected aria-current="page">Current · The Composer — Expanded Harmonics · Rev 009</option>
+        </select>
+      </label>
+    </nav>
+    <header>
+      <div class="brand">
+        <div class="title">THE COMPOSER</div>
+        <div class="subtitle">Expanded Harmonics · Experimental 009</div>
+      </div>
+      <button id="sound" type="button" aria-pressed="false">♫ Enable sound</button>
+    </header>
+
+    <div class="stage">
+      <canvas
+        id="dial"
+        tabindex="0"
+        role="application"
+        aria-label="Three concentric rotating musical rings (outer Strum, middle Chime, inner Harp) surrounding a central Resonance Core. Drag rings to tune, tap or hold colored dots to articulate, hold or tap white core to converge and manifest. Keyboard: 1/2/3 play rings, Q/E A/D Z/C tune rings, Space manifests, Arrows switch palettes, M mutes."
+      ></canvas>
+    </div>
+
+    <div id="modes" role="group" aria-label="Harmonic palettes"></div>
+
+    <div id="readout" aria-live="polite">
+      <div id="notes"></div>
+      <div id="relation"></div>
+    </div>
+
+    <div class="hint">
+      Tap any ring point to jump &amp; play · Hold &amp; slide to glide · Hold white core to manifest
+    </div>
+    <div class="exp-badge">Whitmore Academy · Reliqua Annex · Experimental Instrument</div>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const TAU = Math.PI * 2;
+    const VIRTUAL = 340;
+    const CENTER = 170;
+    const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+    const RING_NAMES = ['ASPECT', 'ARCHITECTURE', 'MODULATION'];
+    const RING_ARTICULATIONS = ['STRUM', 'CHIME', 'HARP'];
+    const RING_RADII = [132, 96, 60];
+    const STEP_COUNT = 10;
+    const STEP_ANGLE = TAU / STEP_COUNT;
+
+    // ------------------------------------------------------------------
+    // 1. EventBridge — decoupled pub/sub ready for a future Resonance Chamber
+    // ------------------------------------------------------------------
+    class EventBridge {
+      constructor() {
+        this.listeners = new Map();
+      }
+      on(event, fn) {
+        if (!this.listeners.has(event)) this.listeners.set(event, new Set());
+        this.listeners.get(event).add(fn);
+        return () => this.listeners.get(event)?.delete(fn);
+      }
+      emit(event, payload) {
+        const set = this.listeners.get(event);
+        if (!set) return;
+        for (const fn of set) {
+          try {
+            fn(payload);
+          } catch (err) {
+            console.error(`EventBridge listener error for "${event}"`, err);
+          }
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 2. PaletteDefinitions — six distinct musical, timbral, spatial & visual worlds
+    //    No two palettes share the same interval set.
+    // ------------------------------------------------------------------
+    const PaletteDefinitions = [
+      {
+        id: 'celestial',
+        name: 'Celestial',
+        tag: 'Lydian',
+        scale: [0, 2, 6, 7, 11], // Lydian pentatonic (C D F# G B) — luminous #4 & maj7
+        hues: [192, 232, 286],
+        bgGlow: 'rgba(98, 178, 255, 0.16)',
+        root: 261.63, // C4
+        octaveShift: [-1, 0, 0],
+        reverb: { seconds: 3.1, decay: 2.3, toneHz: 6200, wet: 0.44 },
+        timbre: {
+          strum: { wave: 'triangle', partials: [1, 2, 3.01], amps: [0.06, 0.018, 0.008], dur: 1.45, attack: 0.016, cutoff: 4600, q: 0.9, gap: 0.072 },
+          chime: { wave: 'sine', partials: [1, 2, 3.01, 4.02], amps: [0.095, 0.03, 0.014, 0.006], dur: 2.4, attack: 0.012, cutoff: 5800, q: 1.2 },
+          harp:  { wave: 'sine', partials: [1, 2, 3, 4], amps: [0.072, 0.026, 0.013, 0.006], dur: 1.25, attack: 0.007, cutoff: 5200, q: 1.0 },
+          drone: { wave: 'sine', cutoff: 1400 },
+        },
+        rhythm: { harpHold: 270, harpStep: 170, strumHold: 360, strumStep: 680, chimeHold: 310, chimeStep: 780 },
+        particle: { mode: 'stardust', drag: 0.42, lift: -8, spin: 0.25 },
+      },
+      {
+        id: 'dreamscape',
+        name: 'Dreamscape',
+        tag: 'Aeolian',
+        scale: [0, 2, 3, 7, 10], // Minor 9 pentatonic (A B C E G) — soft nocturnal drift
+        hues: [262, 304, 206],
+        bgGlow: 'rgba(155, 112, 238, 0.16)',
+        root: 220.00, // A3
+        octaveShift: [-1, 0, 0],
+        reverb: { seconds: 3.8, decay: 2.8, toneHz: 2600, wet: 0.56 },
+        timbre: {
+          strum: { wave: 'sine', partials: [1, 1.5, 2], amps: [0.068, 0.016, 0.012], dur: 1.9, attack: 0.05, cutoff: 2100, q: 0.7, gap: 0.105 },
+          chime: { wave: 'triangle', partials: [1, 2, 3], amps: [0.078, 0.02, 0.007], dur: 2.7, attack: 0.04, cutoff: 2500, q: 0.8 },
+          harp:  { wave: 'triangle', partials: [1, 2, 3], amps: [0.068, 0.02, 0.009], dur: 1.5, attack: 0.018, cutoff: 2300, q: 0.7 },
+          drone: { wave: 'triangle', cutoff: 760 },
+        },
+        rhythm: { harpHold: 300, harpStep: 215, strumHold: 420, strumStep: 900, chimeHold: 340, chimeStep: 960 },
+        particle: { mode: 'mist', drag: 0.9, lift: -5, spin: 0.45 },
+      },
+      {
+        id: 'ember',
+        name: 'Ember',
+        tag: 'Phrygian',
+        scale: [0, 1, 4, 7, 10], // Phrygian dominant pentatonic (G Ab B D F) — dramatic warmth
+        hues: [12, 34, 52],
+        bgGlow: 'rgba(235, 118, 62, 0.15)',
+        root: 196.00, // G3
+        octaveShift: [-1, 0, 0],
+        reverb: { seconds: 1.5, decay: 3.1, toneHz: 3200, wet: 0.28 },
+        timbre: {
+          strum: { wave: 'sawtooth', partials: [1, 2], amps: [0.042, 0.012], dur: 0.85, attack: 0.01, cutoff: 1900, q: 2.4, gap: 0.052 },
+          chime: { wave: 'triangle', partials: [1, 2, 3], amps: [0.095, 0.032, 0.012], dur: 1.35, attack: 0.008, cutoff: 2900, q: 1.6 },
+          harp:  { wave: 'triangle', partials: [1, 2, 3, 4], amps: [0.072, 0.032, 0.016, 0.007], dur: 0.88, attack: 0.005, cutoff: 2800, q: 2.0 },
+          drone: { wave: 'sawtooth', cutoff: 580 },
+        },
+        rhythm: { harpHold: 240, harpStep: 132, strumHold: 300, strumStep: 520, chimeHold: 260, chimeStep: 620 },
+        particle: { mode: 'ember', drag: 0.35, lift: -28, spin: -0.35 },
+      },
+      {
+        id: 'oceanic',
+        name: 'Oceanic',
+        tag: 'Dorian',
+        scale: [0, 3, 5, 7, 9], // Dorian pentatonic (F Ab Bb C D) — tidal, open, resonant
+        hues: [164, 190, 218],
+        bgGlow: 'rgba(54, 196, 198, 0.15)',
+        root: 174.61, // F3
+        octaveShift: [-1, 0, 0],
+        reverb: { seconds: 3.3, decay: 2.2, toneHz: 3400, wet: 0.48 },
+        timbre: {
+          strum: { wave: 'sine', partials: [1, 2, 2.99], amps: [0.072, 0.022, 0.008], dur: 1.65, attack: 0.034, cutoff: 2800, q: 1.0, gap: 0.088 },
+          chime: { wave: 'sine', partials: [1, 1.5, 2, 3], amps: [0.09, 0.024, 0.022, 0.007], dur: 2.25, attack: 0.024, cutoff: 3200, q: 1.1 },
+          harp:  { wave: 'sine', partials: [1, 2, 3], amps: [0.078, 0.024, 0.01], dur: 1.4, attack: 0.011, cutoff: 3000, q: 0.9 },
+          drone: { wave: 'sine', cutoff: 980 },
+        },
+        rhythm: { harpHold: 280, harpStep: 192, strumHold: 380, strumStep: 820, chimeHold: 320, chimeStep: 880 },
+        particle: { mode: 'tide', drag: 0.65, lift: 6, spin: 0.72 },
+      },
+      {
+        id: 'enchanted',
+        name: 'Enchanted',
+        tag: 'Yo Mode',
+        scale: [0, 2, 5, 7, 9], // Yo / suspended pentatonic (Bb C Eb F G) — playful, pastoral
+        hues: [96, 152, 272],
+        bgGlow: 'rgba(130, 212, 134, 0.14)',
+        root: 233.08, // Bb3
+        octaveShift: [-1, 0, 0],
+        reverb: { seconds: 2.0, decay: 2.7, toneHz: 4600, wet: 0.36 },
+        timbre: {
+          strum: { wave: 'triangle', partials: [1, 2, 4], amps: [0.062, 0.022, 0.007], dur: 1.15, attack: 0.012, cutoff: 4200, q: 1.1, gap: 0.062 },
+          chime: { wave: 'sine', partials: [1, 2, 2.98], amps: [0.092, 0.036, 0.014], dur: 1.65, attack: 0.007, cutoff: 4400, q: 1.3 },
+          harp:  { wave: 'sine', partials: [1, 2, 3.02, 4], amps: [0.072, 0.03, 0.013, 0.006], dur: 1.0, attack: 0.006, cutoff: 4600, q: 1.1 },
+          drone: { wave: 'triangle', cutoff: 1180 },
+        },
+        rhythm: { harpHold: 255, harpStep: 148, strumHold: 330, strumStep: 610, chimeHold: 280, chimeStep: 700 },
+        particle: { mode: 'firefly', drag: 0.55, lift: -12, spin: 1.15 },
+      },
+      {
+        id: 'lunar',
+        name: 'Lunar',
+        tag: 'Hirajoshi',
+        scale: [0, 2, 3, 7, 8], // Hirajoshi (D E F A Bb) — nocturnal, reflective, metallic
+        hues: [212, 240, 276],
+        bgGlow: 'rgba(138, 160, 224, 0.15)',
+        root: 146.83, // D3
+        octaveShift: [-1, 0, 1],
+        reverb: { seconds: 3.0, decay: 2.5, toneHz: 3900, wet: 0.46 },
+        timbre: {
+          strum: { wave: 'sine', partials: [1, 2.76, 4.07], amps: [0.064, 0.016, 0.006], dur: 1.5, attack: 0.014, cutoff: 3800, q: 1.1, gap: 0.095 },
+          chime: { wave: 'sine', partials: [1, 2.76, 5.4], amps: [0.09, 0.028, 0.009], dur: 2.5, attack: 0.006, cutoff: 4600, q: 1.2 },
+          harp:  { wave: 'sine', partials: [1, 2.0, 2.76, 4.0], amps: [0.072, 0.02, 0.012, 0.005], dur: 1.35, attack: 0.007, cutoff: 4000, q: 1.0 },
+          drone: { wave: 'sine', cutoff: 1020 },
+        },
+        rhythm: { harpHold: 300, harpStep: 235, strumHold: 420, strumStep: 940, chimeHold: 340, chimeStep: 1020 },
+        particle: { mode: 'crystal', drag: 0.48, lift: 0, spin: 0.0 },
+      },
+    ];
+
+    // ------------------------------------------------------------------
+    // 3. ComposerCore — pure tuning, inertia & harmonic relationship model
+    // ------------------------------------------------------------------
+    class ComposerCore {
+      constructor(palettes, bus) {
+        this.palettes = palettes;
+        this.bus = bus;
+        this.mode = 0;
+        this.angles = [0, 0, 0];
+        this.vel = [0, 0, 0];
+        this.lights = [0, 0, 0];
+        this.charge = 0;
+        this.corePointerId = null;
+        this.status = '';
+        this.statusUntil = 0;
+        this.lastNoteLabel = '';
+        this.lastRelationLabel = '';
+      }
+
+      get palette() {
+        return this.palettes[this.mode];
+      }
+
+      indexOf(i) {
+        return ((Math.round(this.angles[i] / STEP_ANGLE) % STEP_COUNT) + STEP_COUNT) % STEP_COUNT;
+      }
+
+      semitoneOffset(i, offset = 0) {
+        const p = this.palette;
+        const n = this.indexOf(i) + offset;
+        const wrappedOct = Math.floor(n / 5);
+        const deg = ((n % 5) + 5) % 5;
+        return p.scale[deg] + 12 * wrappedOct + 12 * (p.octaveShift[i] ?? (i - 1));
+      }
+
+      freq(i, offset = 0) {
+        return this.palette.root * Math.pow(2, this.semitoneOffset(i, offset) / 12);
+      }
+
+      noteName(i, offset = 0) {
+        const hz = this.freq(i, offset);
+        const midi = Math.round(69 + 12 * Math.log2(hz / 440));
+        const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+        const oct = Math.floor(midi / 12) - 1;
+        return `${name}${oct}`;
+      }
+
+      hue(i) {
+        return (this.palette.hues[i] + this.indexOf(i) * 5) % 360;
+      }
+
+      color(i, alpha = 1, light = 70) {
+        return `hsla(${this.hue(i)}, 86%, ${light}%, ${alpha})`;
+      }
+
+      setPalette(index) {
+        const clamped = ((index % this.palettes.length) + this.palettes.length) % this.palettes.length;
+        if (clamped === this.mode) return false;
+        this.mode = clamped;
+        this.bus.emit('palette:change', { mode: this.mode, palette: this.palette });
+        return true;
+      }
+
+      // Compute descriptive pitch-class relationship (NOT a good/bad score)
+      describeRelationship() {
+        const pcs = [0, 1, 2].map((i) => ((this.semitoneOffset(i) % 12) + 12) % 12);
+        const intervals = [];
+        for (let a = 0; a < 3; a++) {
+          for (let b = a + 1; b < 3; b++) {
+            const diff = Math.abs(pcs[a] - pcs[b]);
+            intervals.push(Math.min(diff, 12 - diff));
+          }
+        }
+        const unique = new Set(pcs).size;
+        const hasFifth = intervals.includes(5);
+        const hasTritone = intervals.includes(6);
+        const hasSecond = intervals.includes(1) || intervals.includes(2);
+        const hasThird = intervals.includes(3) || intervals.includes(4);
+
+        let symmetry = 6;
+        let label = 'OPEN TRIAD';
+        let tension = 0.35;
+
+        if (unique === 1) {
+          symmetry = 12; label = 'UNISON CONVERGENCE'; tension = 0.08;
+        } else if (unique === 2 && hasFifth) {
+          symmetry = 4; label = 'OPEN FIFTH DYAD'; tension = 0.18;
+        } else if (hasTritone && hasSecond) {
+          symmetry = 7; label = 'INTERFERING TENSION'; tension = 0.85;
+        } else if (hasTritone) {
+          symmetry = 5; label = 'SYMMETRIC TENSION'; tension = 0.68;
+        } else if (hasFifth && hasThird) {
+          symmetry = 3; label = 'ANCHORED HARMONY'; tension = 0.25;
+        } else if (hasSecond) {
+          symmetry = 8; label = 'CLOSE CLUSTER'; tension = 0.62;
+        } else if (hasFifth) {
+          symmetry = 6; label = 'RESONANT FOURTH / FIFTH'; tension = 0.22;
+        } else {
+          symmetry = 6; label = 'SUSPENDED FIELD'; tension = 0.42;
+        }
+        return { pcs, intervals, unique, symmetry, label, tension };
+      }
+
+      setStatus(text, durationMs = 900) {
+        this.status = text;
+        this.statusUntil = performance.now() + durationMs;
+      }
+
+      stepPhysics(dt, activeRings) {
+        for (let i = 0; i < 3; i++) {
+          const isHeld = activeRings[i];
+          const oldIx = this.indexOf(i);
+          if (!isHeld) {
+            this.angles[i] += this.vel[i] * dt;
+            // Frame-rate independent exponential damping
+            this.vel[i] *= Math.exp(-4.6 * dt);
+            if (Math.abs(this.vel[i]) < 0.09) {
+              this.vel[i] = 0;
+              const target = Math.round(this.angles[i] / STEP_ANGLE) * STEP_ANGLE;
+              this.angles[i] += (target - this.angles[i]) * Math.min(1, dt * 11);
+            }
+          }
+          const newIx = this.indexOf(i);
+          if (newIx !== oldIx) {
+            this.bus.emit('ring:tune', {
+              ring: i,
+              step: newIx,
+              freq: this.freq(i),
+              note: this.noteName(i),
+              speed: Math.abs(this.vel[i]),
+              fromInertia: !isHeld,
+            });
+          }
+          this.lights[i] = isHeld ? 1 : this.lights[i] * Math.exp(-2.8 * dt);
+        }
+        if (this.corePointerId !== null) {
+          this.charge = Math.min(1, this.charge + dt * 0.72);
+          this.bus.emit('core:charge', { charge: this.charge });
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 4. ComposerAudio — spatial Web Audio engine with convolution reverb,
+    //    compressor safety, voice bounding & clean node teardown
+    // ------------------------------------------------------------------
+    class ComposerAudio {
+      constructor(core, bus) {
+        this.core = core;
+        this.bus = bus;
+        this.ac = null;
+        this.master = null;
+        this.compressor = null;
+        this.dryGain = null;
+        this.wetGain = null;
+        this.convolver = null;
+        this.irCache = new Map();
+        this.on = false;
+        this.paused = false;
+        this.activeVoices = 0;
+        this.maxVoices = 52;
+        this.drone = null;
+        this.lifecycleChain = Promise.resolve();
+      }
+
+      buildImpulseResponse(ac, seconds, decay, toneHz) {
+        const key = `${ac.sampleRate}:${seconds}:${decay}:${toneHz}`;
+        if (this.irCache.has(key)) return this.irCache.get(key);
+        const len = Math.max(1, Math.floor(ac.sampleRate * seconds));
+        const buf = ac.createBuffer(2, len, ac.sampleRate);
+        // Simple deterministic one-pole lowpass shaping for warm natural room tails
+        const alpha = Math.min(0.95, Math.max(0.05, (TAU * toneHz) / ac.sampleRate));
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          let seed = ch === 0 ? 1337 : 7919;
+          let lp = 0;
+          for (let i = 0; i < len; i++) {
+            seed = (seed * 16807) % 2147483647;
+            const noise = (seed / 1073741824) - 1;
+            lp += alpha * (noise - lp);
+            const env = Math.pow(1 - i / len, decay);
+            data[i] = lp * env;
+          }
+        }
+        this.irCache.set(key, buf);
+        return buf;
+      }
+
+      ensureContext() {
+        if (this.ac) return true;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        const ac = new AC();
+        const dry = ac.createGain();
+        const wet = ac.createGain();
+        const convolver = ac.createConvolver();
+        const comp = ac.createDynamicsCompressor();
+        const master = ac.createGain();
+
+        dry.gain.value = 0.82;
+        wet.gain.value = 0.4;
+        comp.threshold.value = -16;
+        comp.knee.value = 18;
+        comp.ratio.value = 6;
+        comp.attack.value = 0.008;
+        comp.release.value = 0.22;
+        master.gain.value = 0;
+
+        dry.connect(comp);
+        convolver.connect(wet);
+        wet.connect(comp);
+        comp.connect(master);
+        master.connect(ac.destination);
+
+        this.ac = ac;
+        this.dryGain = dry;
+        this.wetGain = wet;
+        this.convolver = convolver;
+        this.compressor = comp;
+        this.master = master;
+        this.applyPaletteSpace(this.core.palette);
+        return true;
+      }
+
+      applyPaletteSpace(palette) {
+        if (!this.ac || !this.convolver || !this.wetGain) return;
+        const { seconds, decay, toneHz, wet } = palette.reverb;
+        this.convolver.buffer = this.buildImpulseResponse(this.ac, seconds, decay, toneHz);
+        this.wetGain.gain.setTargetAtTime(wet, this.ac.currentTime, 0.12);
+      }
+
+      async toggle() {
+        try {
+          if (!this.ensureContext()) throw new Error('AudioContext unavailable');
+          await this.ac.resume();
+          this.on = !this.on;
+          const now = this.ac.currentTime;
+          this.master.gain.setTargetAtTime(this.on ? 0.72 : 0, now, 0.045);
+          if (!this.on) this.stopDrone();
+          this.bus.emit('audio:state', { on: this.on, available: true });
+          if (this.on) {
+            this.playVoice(this.core.freq(1), {
+              amp: 0.075, dur: 0.9, wave: this.core.palette.timbre.chime.wave,
+              attack: 0.015, cutoff: this.core.palette.timbre.chime.cutoff, pan: 0,
+            });
+          }
+          return true;
+        } catch (err) {
+          console.error('Unable to toggle audio', err);
+          this.on = false;
+          this.stopDrone();
+          this.bus.emit('audio:state', { on: false, available: false });
+          return false;
+        }
+      }
+
+      setPaused(value) {
+        this.paused = value;
+        if (value) this.stopDrone();
+        if (!this.ac) return;
+        this.lifecycleChain = this.lifecycleChain
+          .then(() => {
+            if (this.paused) return this.ac.suspend();
+            if (this.on) return this.ac.resume();
+          })
+          .catch((err) => {
+            console.error('Unable to update audio state', err);
+            this.stopDrone();
+            this.bus.emit('audio:state', { on: false, available: false });
+          });
+      }
+
+      playVoice(freq, opts = {}) {
+        if (!this.on || this.paused || document.hidden || !this.ac || !this.dryGain) return false;
+        if (!Number.isFinite(freq) || freq <= 20 || freq > 16000) return false;
+        if (this.activeVoices >= this.maxVoices) return false;
+
+        const ac = this.ac;
+        const {
+          amp = 0.07,
+          dur = 0.9,
+          wave = 'sine',
+          delay = 0,
+          attack = 0.016,
+          cutoff = 4200,
+          q = 0.9,
+          pan = 0,
+          wetSend = 0.85,
+          detune = 0,
+        } = opts;
+
+        const t0 = ac.currentTime + Math.max(0, delay);
+        const osc = ac.createOscillator();
+        const filter = ac.createBiquadFilter();
+        const gain = ac.createGain();
+        const panner = typeof ac.createStereoPanner === 'function' ? ac.createStereoPanner() : null;
+        const send = wetSend > 0 && this.convolver ? ac.createGain() : null;
+
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, t0);
+        if (detune) osc.detune.setValueAtTime(detune, t0);
+
+        filter.type = 'lowpass';
+        filter.Q.setValueAtTime(q, t0);
+        filter.frequency.setValueAtTime(Math.min(18000, cutoff * 1.45), t0);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(180, cutoff * 0.55), t0 + dur);
+
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, amp), t0 + Math.max(0.002, attack));
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(attack + 0.04, dur));
+
+        osc.connect(filter);
+        filter.connect(gain);
+
+        const tail = panner || gain;
+        if (panner) {
+          panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), t0);
+          gain.connect(panner);
+        }
+        tail.connect(this.dryGain);
+        if (send) {
+          send.gain.setValueAtTime(wetSend, t0);
+          tail.connect(send);
+          send.connect(this.convolver);
+        }
+
+        this.activeVoices++;
+        osc.onended = () => {
+          this.activeVoices = Math.max(0, this.activeVoices - 1);
+          try {
+            osc.disconnect();
+            filter.disconnect();
+            gain.disconnect();
+            panner?.disconnect();
+            send?.disconnect();
+          } catch (_) { /* already disconnected */ }
+        };
+
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.05);
+        return true;
+      }
+
+      playStack(baseFreq, spec, delay = 0, pan = 0, scale = 1) {
+        for (let k = 0; k < spec.partials.length; k++) {
+          this.playVoice(baseFreq * spec.partials[k], {
+            amp: spec.amps[k] * scale,
+            dur: spec.dur * Math.pow(0.76, k),
+            wave: k === 0 ? spec.wave : 'sine',
+            delay,
+            attack: Math.max(0.003, spec.attack * Math.pow(0.72, k)),
+            cutoff: spec.cutoff,
+            q: spec.q,
+            pan,
+            wetSend: 0.72 + (k === 0 ? 0.12 : 0.22),
+          });
+        }
+      }
+
+      // Continuous converging resonance chord while holding the central core
+      startDrone() {
+        if (!this.on || this.paused || document.hidden || !this.ac || this.drone) return;
+        const ac = this.ac;
+        const t = ac.currentTime;
+        const filter = ac.createBiquadFilter();
+        const gain = ac.createGain();
+        filter.type = 'lowpass';
+        filter.Q.setValueAtTime(1.4, t);
+        filter.frequency.setValueAtTime(320, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.setTargetAtTime(0.032, t, 0.22);
+
+        filter.connect(gain);
+        gain.connect(this.dryGain);
+        if (this.convolver) gain.connect(this.convolver);
+
+        const oscs = [0, 1, 2].map((i) => {
+          const osc = ac.createOscillator();
+          osc.type = i === 1 ? this.core.palette.timbre.drone.wave : 'sine';
+          osc.frequency.setValueAtTime(this.core.freq(i), t);
+          osc.connect(filter);
+          osc.start(t);
+          return osc;
+        });
+
+        this.drone = { oscs, filter, gain };
+      }
+
+      updateDrone(charge) {
+        if (!this.drone || !this.ac) return;
+        const t = this.ac.currentTime;
+        const baseCut = this.core.palette.timbre.drone.cutoff;
+        this.drone.filter.frequency.setTargetAtTime(280 + charge * baseCut, t, 0.08);
+        this.drone.gain.gain.setTargetAtTime(0.022 + charge * 0.042, t, 0.08);
+        this.drone.oscs.forEach((osc, i) => {
+          osc.frequency.setTargetAtTime(this.core.freq(i), t, 0.06);
+        });
+      }
+
+      stopDrone() {
+        if (!this.drone || !this.ac) return;
+        const d = this.drone;
+        this.drone = null;
+        const t = this.ac.currentTime;
+        try {
+          d.gain.gain.cancelScheduledValues(t);
+          d.gain.gain.setTargetAtTime(0.0001, t, 0.055);
+          d.oscs.forEach((osc) => osc.stop(t + 0.24));
+        } catch (_) { /* already stopped */ }
+        setTimeout(() => {
+          try {
+            d.oscs.forEach((osc) => osc.disconnect());
+            d.filter.disconnect();
+            d.gain.disconnect();
+          } catch (_) { /* ignore */ }
+        }, 300);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 5. ArticulationEngine — Strum, Chime, Harp + sustained gestures
+    //    with airtight timer tracking
+    // ------------------------------------------------------------------
+    class ArticulationEngine {
+      constructor(core, audio, bus) {
+        this.core = core;
+        this.audio = audio;
+        this.bus = bus;
+        this.timers = new Map(); // ringIndex -> timeoutId
+        this.lastGlideAt = [0, 0, 0];
+        this.strumDir = 1;
+        this.harpPattern = [0, 1, 2, 3, 4, 3, 2, 1];
+      }
+
+      playStrum(scale = 1, reverse = false) {
+        const p = this.core.palette;
+        const spec = p.timbre.strum;
+        const degrees = reverse ? [4, 3, 2, 1, 0] : [0, 1, 2, 3, 4];
+        degrees.forEach((deg, idx) => {
+          const f = this.core.freq(0, deg);
+          const pan = ((idx / 4) * 2 - 1) * 0.42 * (reverse ? -1 : 1);
+          this.audio.playStack(f, spec, idx * spec.gap, pan, scale);
+        });
+        this.core.lights[0] = 1;
+        this.core.setStatus(reverse ? 'CASCADE' : 'STRUM', 950);
+        this.bus.emit('articulate:strum', {
+          ring: 0,
+          hue: this.core.hue(0),
+          angle: this.core.angles[0],
+          reverse,
+          paletteId: p.id,
+        });
+      }
+
+      playChime(scale = 1, bloom = false) {
+        const p = this.core.palette;
+        const spec = p.timbre.chime;
+        const f = this.core.freq(1, bloom ? 2 : 0);
+        this.audio.playStack(f, spec, 0, 0, scale * (bloom ? 0.65 : 1));
+        if (bloom) {
+          this.audio.playVoice(this.core.freq(1, 4), {
+            amp: 0.032 * scale, dur: spec.dur * 1.15, wave: 'sine',
+            attack: 0.08, cutoff: spec.cutoff, pan: 0.22, wetSend: 1,
+          });
+        }
+        this.core.lights[1] = 1;
+        this.core.setStatus(bloom ? 'BLOOM' : 'CHIME', 1000);
+        this.bus.emit('articulate:chime', {
+          ring: 1,
+          hue: this.core.hue(1),
+          angle: this.core.angles[1],
+          bloom,
+          paletteId: p.id,
+        });
+      }
+
+      playHarp(offset = 0, scale = 1) {
+        const p = this.core.palette;
+        const spec = p.timbre.harp;
+        // Keeps Rev 008 register clarity: warm mid-low octave harp pluck
+        const f = this.core.freq(2, offset);
+        const pan = Math.sin(offset * 0.9) * 0.3;
+        this.audio.playStack(f, spec, 0, pan, scale);
+        this.core.lights[2] = 1;
+        this.core.setStatus('HARP', 650);
+        this.bus.emit('articulate:harp', {
+          ring: 2,
+          offset,
+          freq: f,
+          hue: this.core.hue(2),
+          angle: this.core.angles[2],
+          paletteId: p.id,
+        });
+      }
+
+      playTuneWhisper(ring, speed = 0, fromInertia = false) {
+        const scale = fromInertia ? Math.min(0.68, 0.22 + speed * 0.09) : 0.48;
+        const pan = (ring - 1) * 0.24;
+        this.audio.playVoice(this.core.freq(ring), {
+          amp: 0.038 * scale,
+          dur: fromInertia ? 0.32 : 0.22,
+          wave: ring === 2 ? 'sine' : 'triangle',
+          attack: 0.008,
+          cutoff: this.core.palette.timbre.harp.cutoff * 0.85,
+          pan,
+          wetSend: 0.48,
+        });
+      }
+
+      startHold(ring, pointerEntry, isGlide = false) {
+        this.stopHold(ring);
+        const r = this.core.palette.rhythm;
+
+        if (ring === 0) {
+          this.playStrum(isGlide ? 0.88 : 1, false);
+          this.strumDir = -1;
+          if (!this.audio.on || this.audio.paused || document.hidden) return;
+          const loop = () => {
+            if (!this.canContinue(ring, pointerEntry)) { this.stopHold(ring); return; }
+            this.playStrum(0.84, this.strumDir < 0);
+            this.strumDir *= -1;
+            const id = setTimeout(loop, this.core.palette.rhythm.strumStep);
+            this.timers.set(ring, id);
+          };
+          this.timers.set(ring, setTimeout(loop, r.strumHold + r.strumStep * 0.5));
+        } else if (ring === 1) {
+          this.playChime(isGlide ? 0.92 : 1, false);
+          if (!this.audio.on || this.audio.paused || document.hidden) return;
+          const loop = () => {
+            if (!this.canContinue(ring, pointerEntry)) { this.stopHold(ring); return; }
+            this.playChime(0.85, true);
+            const id = setTimeout(loop, this.core.palette.rhythm.chimeStep);
+            this.timers.set(ring, id);
+          };
+          this.timers.set(ring, setTimeout(loop, r.chimeHold + r.chimeStep * 0.5));
+        } else if (ring === 2) {
+          let step = 1;
+          this.playHarp(0, isGlide ? 0.96 : 1);
+          if (!this.audio.on || this.audio.paused || document.hidden) return;
+          const loop = () => {
+            if (!this.canContinue(ring, pointerEntry)) { this.stopHold(ring); return; }
+            const offset = this.harpPattern[step++ % this.harpPattern.length];
+            this.playHarp(offset, 0.94);
+            const id = setTimeout(loop, this.core.palette.rhythm.harpStep);
+            this.timers.set(ring, id);
+          };
+          this.timers.set(ring, setTimeout(loop, isGlide ? r.harpStep : r.harpHold));
+        }
+      }
+
+      // Live key change while holding a colored dot and sliding to a new pitch detent
+      glideToPitch(ring, pointerEntry) {
+        const now = performance.now();
+        // Gentle per-ring cooldown so fast sweeps feel lush rather than muddy
+        const minGap = ring === 0 ? 150 : ring === 1 ? 75 : 45;
+        if (now - this.lastGlideAt[ring] < minGap) {
+          // Still reset hold timer so when the hand settles on a new note, it plays that pitch next
+          this.stopHold(ring);
+          if (!this.audio.on || this.audio.paused || document.hidden) return;
+          const delay = ring === 2 ? this.core.palette.rhythm.harpStep : minGap;
+          this.timers.set(ring, setTimeout(() => {
+            if (this.canContinue(ring, pointerEntry)) this.startHold(ring, pointerEntry, true);
+          }, delay));
+          return;
+        }
+        this.lastGlideAt[ring] = now;
+        this.startHold(ring, pointerEntry, true);
+      }
+
+      canContinue(ring, entry) {
+        return (
+          this.audio.on &&
+          !this.audio.paused &&
+          !document.hidden &&
+          entry &&
+          entry.holding &&
+          entry.active &&
+          entry.ring === ring
+        );
+      }
+
+      stopHold(ring) {
+        const id = this.timers.get(ring);
+        if (id !== undefined) {
+          clearTimeout(id);
+          this.timers.delete(ring);
+        }
+      }
+
+      stopAll() {
+        for (const id of this.timers.values()) clearTimeout(id);
+        this.timers.clear();
+      }
+
+      releaseCore() {
+        const charge = this.core.charge;
+        const p = this.core.palette;
+        const durScale = 0.72 + charge * 1.15;
+        // Musical convergence: longer hold widens breath and decay, not harsh loudness
+        [0, 1, 2].forEach((i) => {
+          const f = this.core.freq(i);
+          const pan = (i - 1) * 0.34;
+          this.audio.playVoice(f, {
+            amp: 0.072,
+            dur: (1.5 + i * 0.28) * durScale,
+            wave: i === 0 ? p.timbre.strum.wave : i === 1 ? p.timbre.chime.wave : 'sine',
+            delay: i * 0.032,
+            attack: 0.02 + charge * 0.04,
+            cutoff: p.timbre.chime.cutoff,
+            pan,
+            wetSend: 0.95,
+          });
+          this.audio.playVoice(f * 2, {
+            amp: 0.018 + charge * 0.012,
+            dur: 1.35 * durScale,
+            wave: 'sine',
+            delay: i * 0.045,
+            attack: 0.035,
+            cutoff: p.timbre.chime.cutoff,
+            pan: -pan,
+            wetSend: 1,
+          });
+        });
+        this.audio.stopDrone();
+        this.core.charge = 0;
+        this.core.setStatus('MANIFESTATION', 1500);
+        this.bus.emit('core:release', {
+          charge,
+          palette: p,
+          relationship: this.core.describeRelationship(),
+          angles: this.core.angles.slice(),
+          hues: [0, 1, 2].map((i) => this.core.hue(i)),
+        });
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 6. ResonanceEngine — visual waves, vibrating harp strings & palette particles
+    // ------------------------------------------------------------------
+    class ResonanceEngine {
+      constructor(core, bus) {
+        this.core = core;
+        this.bus = bus;
+        this.waves = [];
+        this.strings = []; // plucked harp string ripples
+        this.particles = [];
+        this.maxWaves = 40;
+        this.maxStrings = 18;
+        this.maxParticles = 320;
+        this.burstGlow = 0;
+        this.reducedMotion = matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+
+        bus.on('articulate:strum', (e) => {
+          this.waves.push({
+            kind: 'strum', age: 0, life: 1.35, hue: e.hue, angle: e.angle, reverse: e.reverse,
+          });
+          this.trim(this.waves, this.maxWaves);
+        });
+
+        bus.on('articulate:chime', (e) => {
+          const rel = this.core.describeRelationship();
+          this.waves.push({
+            kind: 'chime', age: 0, life: e.bloom ? 1.85 : 1.55, hue: e.hue, angle: e.angle,
+            sides: rel.symmetry, bloom: e.bloom,
+          });
+          this.trim(this.waves, this.maxWaves);
+        });
+
+        bus.on('articulate:harp', (e) => {
+          this.strings.push({
+            age: 0, life: 1.1, hue: e.hue, angle: e.angle, offset: e.offset,
+            phase: Math.random() * TAU,
+          });
+          this.waves.push({
+            kind: 'harp', age: 0, life: 1.0, hue: e.hue, angle: e.angle,
+          });
+          this.trim(this.strings, this.maxStrings);
+          this.trim(this.waves, this.maxWaves);
+        });
+
+        bus.on('core:release', (e) => {
+          this.burstGlow = 1;
+          const pCfg = e.palette.particle;
+          const countPerRing = this.reducedMotion ? 16 : 64;
+          const energy = 0.55 + e.charge * 0.45;
+          const sym = e.relationship.symmetry;
+          for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < countPerRing; j++) {
+              const a = (j * TAU) / countPerRing + e.angles[i];
+              const petal = 0.72 + 0.28 * Math.cos(a * (sym + i));
+              const speed = (34 + Math.random() * 88) * energy * petal;
+              this.particles.push({
+                x: 0, y: 0,
+                vx: Math.cos(a) * speed,
+                vy: Math.sin(a) * speed,
+                life: 1,
+                decay: 0.34 + Math.random() * 0.28,
+                hue: e.hues[i],
+                size: 1.2 + Math.random() * 1.4,
+                drag: pCfg.drag,
+                lift: pCfg.lift,
+                spin: pCfg.spin * (i === 1 ? -1 : 1),
+                mode: pCfg.mode,
+              });
+            }
+          }
+          this.trim(this.particles, this.maxParticles);
+          this.waves.push({
+            kind: 'manifest', age: 0, life: 1.8, hue: e.hues[1], angle: e.angles[0], sides: sym,
+          });
+          this.trim(this.waves, this.maxWaves);
+        });
+      }
+
+      trim(arr, max) {
+        if (arr.length > max) arr.splice(0, arr.length - max);
+      }
+
+      step(dt) {
+        this.burstGlow = Math.max(0, this.burstGlow - dt * 1.15);
+        for (let i = this.waves.length - 1; i >= 0; i--) {
+          const w = this.waves[i];
+          w.age += dt;
+          if (w.age >= w.life) this.waves.splice(i, 1);
+        }
+        for (let i = this.strings.length - 1; i >= 0; i--) {
+          const s = this.strings[i];
+          s.age += dt;
+          if (s.age >= s.life) this.strings.splice(i, 1);
+        }
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.life -= dt * p.decay;
+          if (p.life <= 0) { this.particles.splice(i, 1); continue; }
+          if (p.spin) {
+            const ang = p.spin * dt;
+            const cs = Math.cos(ang), sn = Math.sin(ang);
+            const nvx = p.vx * cs - p.vy * sn;
+            p.vy = p.vx * sn + p.vy * cs;
+            p.vx = nvx;
+          }
+          p.vy += p.lift * dt;
+          const damp = Math.exp(-p.drag * dt);
+          p.vx *= damp;
+          p.vy *= damp;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 7. ComposerView — high-DPI cached ring chrome + crisp low-overhead rendering
+    // ------------------------------------------------------------------
+    class ComposerView {
+      constructor(canvas, core, resonance, notesEl, relationEl) {
+        this.canvas = canvas;
+        this.g = canvas.getContext('2d');
+        this.core = core;
+        this.res = resonance;
+        this.notesEl = notesEl;
+        this.relationEl = relationEl;
+        this.chromeCanvas = document.createElement('canvas');
+        this.chromeCtx = this.chromeCanvas.getContext('2d');
+        this.chromeKey = '';
+        this.pixelSize = 0;
+        this.dpr = 1;
+        this.activeFlags = [false, false, false];
+      }
+
+      ensureSize() {
+        const w = this.canvas.clientWidth || VIRTUAL;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const px = Math.round(w * dpr);
+        if (this.canvas.width !== px || this.canvas.height !== px) {
+          this.canvas.width = px;
+          this.canvas.height = px;
+          this.pixelSize = px;
+          this.dpr = dpr;
+          this.chromeKey = '';
+        }
+      }
+
+      // Pre-render static ring tracks & 10 major / 20 minor detent ticks once per resize/palette
+      ensureChrome() {
+        const key = `${this.pixelSize}:${this.core.mode}`;
+        if (this.chromeKey === key) return;
+        this.chromeKey = key;
+        const cc = this.chromeCanvas;
+        cc.width = this.pixelSize;
+        cc.height = this.pixelSize;
+        const ctx = this.chromeCtx;
+        ctx.setTransform(this.pixelSize / VIRTUAL, 0, 0, this.pixelSize / VIRTUAL, 0, 0);
+        ctx.clearRect(0, 0, VIRTUAL, VIRTUAL);
+        ctx.save();
+        ctx.translate(CENTER, CENTER);
+
+        // Subtle dark instrument recess
+        const bg = ctx.createRadialGradient(0, 0, 12, 0, 0, 165);
+        bg.addColorStop(0, `hsla(${this.core.palette.hues[1]}, 55%, 18%, 0.24)`);
+        bg.addColorStop(0.68, 'rgba(9, 13, 24, 0.28)');
+        bg.addColorStop(1, 'rgba(6, 9, 18, 0.0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(0, 0, 166, 0, TAU);
+        ctx.fill();
+
+        RING_RADII.forEach((r, i) => {
+          const baseHue = this.core.palette.hues[i];
+          // Outer/inner concentric rail
+          ctx.strokeStyle = `hsla(${baseHue}, 58%, 62%, 0.26)`;
+          ctx.lineWidth = 1;
+          [r - 10, r + 10].forEach((rr) => {
+            ctx.beginPath();
+            ctx.arc(0, 0, rr, 0, TAU);
+            ctx.stroke();
+          });
+          // 10 major detent ticks + 20 minor sub-ticks
+          for (let j = 0; j < 30; j++) {
+            const a = (j * TAU) / 30 - Math.PI / 2;
+            const isMajor = j % 3 === 0;
+            const rOut = r + (isMajor ? 9.5 : 6.5);
+            const rIn = r - (isMajor ? 5 : 1);
+            ctx.strokeStyle = `hsla(${baseHue}, 64%, 72%, ${isMajor ? 0.56 : 0.2})`;
+            ctx.lineWidth = isMajor ? 1.2 : 0.8;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * rOut, Math.sin(a) * rOut);
+            ctx.lineTo(Math.cos(a) * rIn, Math.sin(a) * rIn);
+            ctx.stroke();
+          }
+        });
+        ctx.restore();
+      }
+
+      render(now, activePointers) {
+        this.ensureSize();
+        this.ensureChrome();
+
+        this.activeFlags[0] = false;
+        this.activeFlags[1] = false;
+        this.activeFlags[2] = false;
+        for (const entry of activePointers.values()) {
+          this.activeFlags[entry.ring] = true;
+        }
+
+        const g = this.g;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, this.pixelSize, this.pixelSize);
+        g.drawImage(this.chromeCanvas, 0, 0);
+
+        g.setTransform(this.pixelSize / VIRTUAL, 0, 0, this.pixelSize / VIRTUAL, 0, 0);
+        g.save();
+        g.translate(CENTER, CENTER);
+
+        const rel = this.core.describeRelationship();
+        const charge = this.core.charge;
+        const motionScale = this.res.reducedMotion ? 0 : 1;
+
+        // 1. Live Harmonic Correspondence Thread connecting the three active dots
+        const pts = RING_RADII.map((r, i) => ({
+          x: Math.sin(this.core.angles[i]) * r,
+          y: -Math.cos(this.core.angles[i]) * r,
+        }));
+        const totalLight = (this.core.lights[0] + this.core.lights[1] + this.core.lights[2]) / 3;
+        g.save();
+        g.strokeStyle = this.core.color(1, 0.16 + totalLight * 0.26 + charge * 0.35, 76);
+        g.lineWidth = 1 + charge * 0.8;
+        g.beginPath();
+        g.moveTo(pts[0].x, pts[0].y);
+        g.lineTo(pts[1].x, pts[1].y);
+        g.lineTo(pts[2].x, pts[2].y);
+        g.closePath();
+        g.stroke();
+        g.restore();
+
+        // 2. Subtle rotating standing-wave geometry tied to interval relationship
+        if (totalLight > 0.06 || charge > 0.02 || this.res.burstGlow > 0.02) {
+          const alpha = Math.min(0.45, totalLight * 0.18 + charge * 0.34 + this.res.burstGlow * 0.25);
+          const rad = 36 + (1 - rel.tension) * 20 + charge * 18;
+          g.strokeStyle = this.core.color(0, alpha, 78);
+          g.lineWidth = 0.9;
+          g.beginPath();
+          const steps = 72;
+          for (let k = 0; k <= steps; k++) {
+            const t = (k / steps) * TAU;
+            const wave = Math.cos(t * rel.symmetry + now * 0.0007 * motionScale) * (4 + rel.tension * 7);
+            const rr = rad + wave;
+            const x = Math.cos(t) * rr;
+            const y = Math.sin(t) * rr;
+            k ? g.lineTo(x, y) : g.moveTo(x, y);
+          }
+          g.stroke();
+        }
+
+        // 3. Dynamic ring glows, spirals & playable dots (zero shadowBlur on ticks!)
+        for (let i = 0; i < 3; i++) {
+          const r = RING_RADII[i];
+          const light = this.core.lights[i];
+          const colStrong = this.core.color(i, 0.52 + light * 0.44, 70);
+          const colSoft = this.core.color(i, 0.16 + light * 0.24 + charge * 0.35, 72);
+
+          // Lightweight luminous rail highlight
+          g.strokeStyle = colStrong;
+          g.lineWidth = 1.1 + light * 1.4;
+          g.beginPath();
+          g.arc(0, 0, r + 10, 0, TAU);
+          g.stroke();
+          g.beginPath();
+          g.arc(0, 0, r - 10, 0, TAU);
+          g.stroke();
+
+          // Spiral harmonic tether toward the center core
+          g.strokeStyle = colSoft;
+          g.lineWidth = 0.95;
+          g.beginPath();
+          const segs = 72;
+          const spin = now * 0.00035 * motionScale;
+          for (let k = 0; k < segs; k++) {
+            const t = k / (segs - 1);
+            const a = t * TAU * 1.35 + this.core.angles[i] + spin;
+            const rad = (r - 12) * (1 - t * (this.core.corePointerId !== null ? 0.95 : 0.68));
+            const x = Math.cos(a) * rad;
+            const y = Math.sin(a) * rad;
+            k ? g.lineTo(x, y) : g.moveTo(x, y);
+          }
+          g.stroke();
+
+          // Convergence beads flowing inward during core hold
+          if (this.core.corePointerId !== null && !this.res.reducedMotion) {
+            g.fillStyle = this.core.color(i, 0.72, 78);
+            for (let j = 0; j < 7; j++) {
+              const t = (now * 0.001 + j / 7) % 1;
+              const a = t * 4.5 + j * 2.1 + this.core.angles[i];
+              const rr = r * (1 - t);
+              g.beginPath();
+              g.arc(Math.cos(a) * rr, Math.sin(a) * rr, 1.5 + t * 1.2, 0, TAU);
+              g.fill();
+            }
+          }
+
+          // Playable colored dot (layered soft glow without expensive shadowBlur!)
+          const pt = pts[i];
+          const dotR = 6.2 + light * 2.4;
+          g.fillStyle = this.core.color(i, 0.22 + light * 0.24, 72);
+          g.beginPath();
+          g.arc(pt.x, pt.y, dotR * 2.1, 0, TAU);
+          g.fill();
+          g.fillStyle = this.core.color(i, 1, 72 + light * 12);
+          g.beginPath();
+          g.arc(pt.x, pt.y, dotR, 0, TAU);
+          g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.75)';
+          g.beginPath();
+          g.arc(pt.x, pt.y, dotR * 0.34, 0, TAU);
+          g.fill();
+        }
+
+        // 4. Plucked Harp String Ripples inside the inner ring
+        for (const s of this.res.strings) {
+          const p = s.age / s.life;
+          const fade = Math.pow(1 - p, 1.6);
+          const spanR = 46;
+          const perp = s.angle;
+          const cos = Math.cos(perp), sin = Math.sin(perp);
+          const chordOffset = (s.offset - 2) * 5;
+          const amp = (1 - p) * 6.5 * Math.sin(s.age * 42 + s.phase) * (this.res.reducedMotion ? 0.2 : 1);
+          g.strokeStyle = `hsla(${s.hue}, 95%, 80%, ${fade * 0.9})`;
+          g.lineWidth = 1.4 * fade + 0.5;
+          g.beginPath();
+          for (let k = 0; k <= 24; k++) {
+            const u = (k / 24) * 2 - 1;
+            const env = Math.cos(u * Math.PI * 0.5);
+            const lx = u * spanR;
+            const ly = chordOffset + amp * env;
+            const x = lx * cos - ly * sin;
+            const y = lx * sin + ly * cos;
+            k ? g.lineTo(x, y) : g.moveTo(x, y);
+          }
+          g.stroke();
+        }
+
+        // 5. Articulation waves (Strum arcs, Chime polygons, Harp rings, Manifestation)
+        for (const w of this.res.waves) {
+          const p = w.age / w.life;
+          const fade = Math.pow(1 - p, 1.4);
+          g.strokeStyle = `hsla(${w.hue}, 95%, 78%, ${fade * 0.85})`;
+          g.lineWidth = 1.4 * fade + 0.4;
+
+          if (w.kind === 'strum') {
+            const dir = w.reverse ? -1 : 1;
+            for (let k = 0; k < 5; k++) {
+              const rr = RING_RADII[0] - k * 5.5;
+              const start = w.angle - Math.PI / 2 + dir * (w.age * 2.7 - k * 0.22);
+              g.beginPath();
+              g.arc(0, 0, rr, start, start + 1.05);
+              g.stroke();
+            }
+          } else if (w.kind === 'chime') {
+            const sides = Math.max(3, Math.min(8, w.sides || 6));
+            const rr = 28 + p * (w.bloom ? 112 : 90);
+            g.beginPath();
+            for (let k = 0; k <= sides; k++) {
+              const a = (k * TAU) / sides + w.angle + p * 0.35;
+              const x = Math.cos(a) * rr;
+              const y = Math.sin(a) * rr;
+              k ? g.lineTo(x, y) : g.moveTo(x, y);
+            }
+            g.stroke();
+          } else if (w.kind === 'harp') {
+            g.beginPath();
+            g.arc(0, 0, 14 + p * 74, 0, TAU);
+            g.stroke();
+          } else if (w.kind === 'manifest') {
+            const rr = 14 + p * 145;
+            g.strokeStyle = `hsla(${w.hue}, 95%, 86%, ${fade * 0.7})`;
+            g.lineWidth = 2.1 * fade;
+            g.beginPath();
+            g.arc(0, 0, rr, 0, TAU);
+            g.stroke();
+          }
+        }
+
+        // 6. Manifestation particles (fast streak lines, zero shadowBlur)
+        for (const pt of this.res.particles) {
+          g.strokeStyle = `hsla(${pt.hue}, 95%, 78%, ${pt.life * 0.88})`;
+          g.lineWidth = Math.max(0.6, pt.size * pt.life);
+          g.beginPath();
+          g.moveTo(pt.x - pt.vx * 0.036, pt.y - pt.vy * 0.036);
+          g.lineTo(pt.x, pt.y);
+          g.stroke();
+        }
+
+        // 7. Central Resonance Core (layered radial halo + crisp white heart)
+        const coreR = 9.5 + charge * 5.5 + this.res.burstGlow * 4;
+        const haloR = 26 + charge * 26 + this.res.burstGlow * 30;
+        const halo = g.createRadialGradient(0, 0, coreR * 0.35, 0, 0, haloR);
+        halo.addColorStop(0, `rgba(255, 255, 255, ${0.88})`);
+        halo.addColorStop(0.28, this.core.color(1, 0.34 + charge * 0.36 + this.res.burstGlow * 0.3, 82));
+        halo.addColorStop(1, 'rgba(200, 210, 255, 0)');
+        g.fillStyle = halo;
+        g.beginPath();
+        g.arc(0, 0, haloR, 0, TAU);
+        g.fill();
+
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.arc(0, 0, coreR, 0, TAU);
+        g.fill();
+
+        g.restore();
+
+        // 8. Cached DOM text updates (only writes when strings actually change)
+        const noteText =
+          this.core.corePointerId !== null
+            ? 'CONVERGING RESONANCE'
+            : now < this.core.statusUntil
+              ? this.core.status
+              : `${this.core.palette.name.toUpperCase()} · ${[0, 1, 2].map((i) => this.core.noteName(i)).join(' · ')}`;
+
+        if (noteText !== this.core.lastNoteLabel) {
+          this.core.lastNoteLabel = noteText;
+          this.notesEl.textContent = noteText;
+        }
+
+        const relText = `${this.core.palette.tag} · ${rel.label}`;
+        if (relText !== this.core.lastRelationLabel) {
+          this.core.lastRelationLabel = relText;
+          this.relationEl.textContent = relText;
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 8. ComposerInteraction — multitouch pointers, timestamp-based inertia,
+    //    forgiving 22-unit dot hit radius, optional haptics & keyboard play
+    // ------------------------------------------------------------------
+    class ComposerInteraction {
+      constructor(canvas, core, audio, articulations, bus) {
+        this.canvas = canvas;
+        this.core = core;
+        this.audio = audio;
+        this.art = articulations;
+        this.bus = bus;
+        this.pointers = new Map();
+        this.bind();
+      }
+
+      toVirtual(e) {
+        const b = this.canvas.getBoundingClientRect();
+        const x = ((e.clientX - b.left) * VIRTUAL) / (b.width || VIRTUAL) - CENTER;
+        const y = ((e.clientY - b.top) * VIRTUAL) / (b.height || VIRTUAL) - CENTER;
+        return { x, y, r: Math.hypot(x, y), a: Math.atan2(y, x) };
+      }
+
+      haptic(type = 'light') {
+        try {
+          window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.(type);
+        } catch (_) { /* ignore */ }
+      }
+
+      bind() {
+        const c = this.canvas;
+        c.addEventListener('pointerdown', (e) => {
+          const p = this.toVirtual(e);
+          // Central core zone
+          if (p.r < 28 && this.core.corePointerId === null) {
+            this.core.corePointerId = e.pointerId;
+            this.core.charge = 0.08;
+            this.audio.startDrone();
+            this.haptic('medium');
+            try { c.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+            return;
+          }
+          if (p.r < 34 || p.r > 158) return;
+
+          const ring = RING_RADII.reduce(
+            (best, r, j) => (Math.abs(r - p.r) < Math.abs(RING_RADII[best] - p.r) ? j : best),
+            0
+          );
+          for (const existing of this.pointers.values()) {
+            if (existing.ring === ring) return;
+          }
+
+          const currentAngle = this.core.angles[ring];
+          const dotX = Math.sin(currentAngle) * RING_RADII[ring];
+          const dotY = -Math.cos(currentAngle) * RING_RADII[ring];
+          const wasOnDot = Math.hypot(p.x - dotX, p.y - dotY) < 22;
+          const now = performance.now();
+
+          // Tap-to-jump: pressing any point on a ring snaps that ring's dot to the nearest detent
+          if (!wasOnDot) {
+            const touchClock = Math.atan2(p.x, -p.y); // clockwise from 12 o'clock
+            const targetStep = ((Math.round(touchClock / STEP_ANGLE) % STEP_COUNT) + STEP_COUNT) % STEP_COUNT;
+            const curStep = this.core.indexOf(ring);
+            let deltaSteps = targetStep - curStep;
+            if (deltaSteps > STEP_COUNT / 2) deltaSteps -= STEP_COUNT;
+            if (deltaSteps < -STEP_COUNT / 2) deltaSteps += STEP_COUNT;
+            this.core.angles[ring] = (Math.round(currentAngle / STEP_ANGLE) + deltaSteps) * STEP_ANGLE;
+          }
+
+          const entry = {
+            pointerId: e.pointerId,
+            ring,
+            a: p.a,
+            x: p.x,
+            y: p.y,
+            dot: true,
+            holding: true,
+            moved: false,
+            active: true,
+            samples: [{ a: p.a, t: now }],
+          };
+          this.pointers.set(e.pointerId, entry);
+          this.core.vel[ring] = 0;
+          this.core.lights[ring] = 1;
+          try { c.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+
+          if (this.pointers.get(e.pointerId) === entry) {
+            this.haptic('light');
+            this.art.lastGlideAt[ring] = now;
+            if (!wasOnDot) {
+              this.bus.emit('ring:tune', {
+                ring,
+                step: this.core.indexOf(ring),
+                freq: this.core.freq(ring),
+                note: this.core.noteName(ring),
+                speed: 0,
+                fromInertia: false,
+                fromGlide: true,
+                fromJump: true,
+              });
+            }
+            this.art.startHold(ring, entry, false);
+          }
+        });
+
+        c.addEventListener('pointermove', (e) => {
+          const entry = this.pointers.get(e.pointerId);
+          if (!entry) return;
+          const p = this.toVirtual(e);
+          if (!entry.moved && Math.hypot(p.x - entry.x, p.y - entry.y) < 5.5) return;
+
+          entry.moved = true;
+
+          const now = performance.now();
+          const d = ((p.a - entry.a + Math.PI * 3) % TAU) - Math.PI;
+          const oldIx = this.core.indexOf(entry.ring);
+          this.core.angles[entry.ring] += d;
+          entry.a = p.a;
+
+          // Keep a short timestamp buffer for refresh-rate independent flick velocity
+          entry.samples.push({ a: p.a, t: now });
+          while (entry.samples.length > 4 && now - entry.samples[0].t > 90) {
+            entry.samples.shift();
+          }
+          const first = entry.samples[0];
+          const dtSec = Math.max(0.012, (now - first.t) / 1000);
+          const span = ((p.a - first.a + Math.PI * 3) % TAU) - Math.PI;
+          this.core.vel[entry.ring] = Math.max(-7.5, Math.min(7.5, span / dtSec));
+
+          this.core.lights[entry.ring] = 1;
+          const newIx = this.core.indexOf(entry.ring);
+          if (newIx !== oldIx) {
+            if (entry.holding) {
+              // Holding & sliding a colored dot immediately glides playback to the new key
+              this.haptic('light');
+              this.art.glideToPitch(entry.ring, entry);
+              this.bus.emit('ring:tune', {
+                ring: entry.ring,
+                step: newIx,
+                freq: this.core.freq(entry.ring),
+                note: this.core.noteName(entry.ring),
+                speed: Math.abs(this.core.vel[entry.ring]),
+                fromInertia: false,
+                fromGlide: true,
+              });
+            } else {
+              this.bus.emit('ring:tune', {
+                ring: entry.ring,
+                step: newIx,
+                freq: this.core.freq(entry.ring),
+                note: this.core.noteName(entry.ring),
+                speed: Math.abs(this.core.vel[entry.ring]),
+                fromInertia: false,
+                fromGlide: false,
+              });
+            }
+          }
+        });
+
+        const endPointer = (e, canceled = false) => {
+          if (this.core.corePointerId === e.pointerId) {
+            this.core.corePointerId = null;
+            if (canceled) {
+              this.core.charge = 0;
+              this.audio.stopDrone();
+            } else {
+              this.art.releaseCore();
+            }
+          }
+          const entry = this.pointers.get(e.pointerId);
+          if (!entry) return;
+          entry.holding = false;
+          entry.active = false;
+          this.art.stopHold(entry.ring);
+          if (canceled || !entry.moved) {
+            this.core.vel[entry.ring] = 0;
+          } else {
+            const age = performance.now() - entry.samples[entry.samples.length - 1].t;
+            if (age > 95) this.core.vel[entry.ring] = 0;
+            if (Math.abs(this.core.vel[entry.ring]) > 2.2) {
+              this.bus.emit('ring:flick', { ring: entry.ring, vel: this.core.vel[entry.ring] });
+            }
+          }
+          this.pointers.delete(e.pointerId);
+        };
+
+        c.addEventListener('pointerup', (e) => endPointer(e, false));
+        c.addEventListener('pointercancel', (e) => endPointer(e, true));
+        c.addEventListener('lostpointercapture', (e) => endPointer(e, true));
+
+        // Keyboard accessibility (no conflict with native button focus)
+        window.addEventListener('keydown', (e) => {
+          if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+          const k = e.key.toLowerCase();
+          if (k === 'm') {
+            this.audio.toggle();
+            return;
+          }
+          if (k === ' ' && e.target === this.canvas) {
+            e.preventDefault();
+            if (this.core.corePointerId === null) {
+              this.core.corePointerId = -1;
+              this.core.charge = 0.08;
+              this.audio.startDrone();
+            }
+            return;
+          }
+          if (k === '1') this.art.playStrum(1, false);
+          else if (k === '2') this.art.playChime(1, false);
+          else if (k === '3') this.art.playHarp(0, 1);
+          else if (k === 'q') this.nudge(0, -1);
+          else if (k === 'e') this.nudge(0, 1);
+          else if (k === 'a') this.nudge(1, -1);
+          else if (k === 'd') this.nudge(1, 1);
+          else if (k === 'z') this.nudge(2, -1);
+          else if (k === 'c') this.nudge(2, 1);
+          else if (k === 'arrowright') this.core.setPalette(this.core.mode + 1);
+          else if (k === 'arrowleft') this.core.setPalette(this.core.mode - 1);
+        });
+
+        window.addEventListener('keyup', (e) => {
+          if (e.key === ' ' && this.core.corePointerId === -1) {
+            this.core.corePointerId = null;
+            this.art.releaseCore();
+          }
+        });
+      }
+
+      nudge(ring, delta) {
+        const targetStep = this.core.indexOf(ring) + delta;
+        this.core.angles[ring] = targetStep * STEP_ANGLE;
+        this.core.vel[ring] = 0;
+        this.core.lights[ring] = 1;
+        this.bus.emit('ring:tune', {
+          ring,
+          step: this.core.indexOf(ring),
+          freq: this.core.freq(ring),
+          note: this.core.noteName(ring),
+          speed: 0,
+          fromInertia: false,
+        });
+      }
+
+      clearAll() {
+        this.art.stopAll();
+        this.audio.stopDrone();
+        this.core.corePointerId = null;
+        this.core.charge = 0;
+        for (const entry of this.pointers.values()) {
+          entry.holding = false;
+          entry.active = false;
+        }
+        this.pointers.clear();
+        this.core.vel.fill(0);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 9. LifecycleManager & Application Bootstrap
+    // ------------------------------------------------------------------
+    const bus = new EventBridge();
+    const core = new ComposerCore(PaletteDefinitions, bus);
+    const audio = new ComposerAudio(core, bus);
+    const articulations = new ArticulationEngine(core, audio, bus);
+    const resonance = new ResonanceEngine(core, bus);
+    const canvas = document.getElementById('dial');
+    const soundBtn = document.getElementById('sound');
+    const modesEl = document.getElementById('modes');
+    const view = new ComposerView(
+      canvas, core, resonance,
+      document.getElementById('notes'),
+      document.getElementById('relation')
+    );
+    const interaction = new ComposerInteraction(canvas, core, audio, articulations, bus);
+
+    // Wire cross-module reactions through EventBridge
+    bus.on('ring:tune', (e) => {
+      // Suppress redundant detent blip when actively holding & gliding a dot
+      if (!e.fromGlide) articulations.playTuneWhisper(e.ring, e.speed, e.fromInertia);
+    });
+    bus.on('core:charge', (e) => audio.updateDrone(e.charge));
+    bus.on('palette:change', (e) => {
+      document.documentElement.style.setProperty('--bg-glow', e.palette.bgGlow);
+      audio.applyPaletteSpace(e.palette);
+      renderPaletteButtons();
+      if (audio.on) {
+        audio.playStack(core.freq(1), e.palette.timbre.chime, 0, 0, 0.72);
+      }
+    });
+    bus.on('audio:state', (e) => {
+      if (!e.on) articulations.stopAll();
+      soundBtn.setAttribute('aria-pressed', String(e.on));
+      soundBtn.textContent = !e.available
+        ? 'Audio unavailable'
+        : e.on ? '♫ Sound on' : '♫ Sound off';
+    });
+
+    function renderPaletteButtons() {
+      modesEl.replaceChildren();
+      PaletteDefinitions.forEach((p, idx) => {
+        const b = document.createElement('button');
+        const active = idx === core.mode;
+        b.type = 'button';
+        b.className = 'palette-btn';
+        b.setAttribute('aria-pressed', String(active));
+        b.style.cssText = `
+          border: 1px solid hsla(${p.hues[0]}, 68%, 62%, ${active ? 0.92 : 0.25});
+          background: hsla(${p.hues[0]}, 60%, 48%, ${active ? 0.22 : 0.05});
+          color: hsl(${p.hues[0]}, 78%, ${active ? 86 : 78}%);
+          box-shadow: ${active ? `0 0 18px hsla(${p.hues[0]}, 75%, 60%, 0.18)` : 'none'};
+        `;
+        const title = document.createTextNode(p.name);
+        const tag = document.createElement('span');
+        tag.textContent = p.tag;
+        b.appendChild(title);
+        b.appendChild(tag);
+        b.onclick = () => {
+          const changed = core.setPalette(idx);
+          if (!changed && audio.on) {
+            audio.playStack(core.freq(1), p.timbre.chime, 0, 0, 0.72);
+          }
+        };
+        modesEl.appendChild(b);
+      });
+    }
+
+    soundBtn.onclick = () => audio.toggle();
+    document.documentElement.style.setProperty('--bg-glow', core.palette.bgGlow);
+    renderPaletteButtons();
+
+    // LifecycleManager
+    let frameId = 0;
+    let last = performance.now();
+    let paused = false;
+
+    function tick(now) {
+      if (paused) return;
+      const dt = Math.min(0.04, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      const activeRings = [false, false, false];
+      for (const entry of interaction.pointers.values()) activeRings[entry.ring] = true;
+      core.stepPhysics(dt, activeRings);
+      resonance.step(dt);
+      view.render(now, interaction.pointers);
+      frameId = requestAnimationFrame(tick);
+    }
+
+    function setPaused(next) {
+      if (paused === next) return;
+      paused = next;
+      if (paused) {
+        cancelAnimationFrame(frameId);
+        interaction.clearAll();
+      } else {
+        last = performance.now();
+        frameId = requestAnimationFrame(tick);
+      }
+      audio.setPaused(paused);
+      bus.emit('lifecycle:pause', { paused });
+    }
+
+    document.addEventListener('visibilitychange', () => setPaused(document.hidden));
+    window.addEventListener('pagehide', () => setPaused(true));
+    window.addEventListener('pageshow', () => setPaused(document.hidden));
+    window.addEventListener('blur', () => interaction.clearAll());
+
+    // Expose read-only inspection handle for automated tests & future Resonance Chamber bridge
+    window.__COMPOSER_REV09__ = {
+      version: '009',
+      ringNames: RING_NAMES,
+      ringArticulations: RING_ARTICULATIONS,
+      bus,
+      core,
+      audio,
+      articulations,
+      resonance,
+      getActivePointerCount: () => interaction.pointers.size,
+      getActiveTimerCount: () => articulations.timers.size,
+    };
+
+    frameId = requestAnimationFrame(tick);
+  })();
+  </script>
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+  <script src="laboratory-navigation.js" defer></script>
+</body>
+</html>
