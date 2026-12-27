@@ -2,10 +2,13 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
+const WHE = require(path.join(rootDir, 'whitmore-harmonic-engine.js'));
 const rev10Html = fs.readFileSync(path.join(rootDir, 'Reliqua_The_Composer_Harmonic_Worlds_Rev10.html'), 'utf8');
 
 function extractScript(html) {
@@ -177,6 +180,7 @@ function createEnv({ reducedMotion = false } = {}) {
   };
   const windowObj = {
     innerWidth: 390, innerHeight: 844, devicePixelRatio: 2, AudioContext: MockAC,
+    WhitmoreHarmonicEngine: WHE,
     addEventListener(type, fn) {
       const arr = winListeners.get(type) || [];
       arr.push(fn);
@@ -370,14 +374,30 @@ assert.ok(!fs.existsSync(path.join(rootDir, 'Reliqua_The_Composer_Expanded_Harmo
 assert.ok(!fs.existsSync(path.join(rootDir, 'Whitmore_Anomalous_Composition_Rev03.html')), 'Retired Anomalous Rev 03 removed');
 assert.ok(!fs.existsSync(path.join(rootDir, 'Whitmore_Threshold_Lab_Revision_04.html')), 'Retired Threshold Rev 04 removed');
 
-// Verify cross-app hash preset loader works cleanly
+// Verify cross-app hash preset loader: full preset, blueprint-only, override detection, Restore Derived, invalid
 const loadedPreset = api.applyPresetFromHash('#world=enchanted&rings=4,7,5&bp=WA3-387-55-65-70-45-0');
 assert.ok(loadedPreset, 'Hash preset loader returns parsed preset');
 assert.equal(api.core.world.id, 'enchanted');
 assert.equal(api.core.indexOf(0), 4);
 assert.equal(api.core.indexOf(1), 7);
 assert.equal(api.core.indexOf(2), 5);
+assert.equal(loadedPreset.isOverridden, false);
+
+const bpOnlyLoaded = api.applyPresetFromHash('#bp=WA3-387-55-65-70-45-0');
+assert.equal(bpOnlyLoaded.kind, 'blueprint');
+assert.equal(bpOnlyLoaded.worldId, 'enchanted');
+assert.deepEqual([...bpOnlyLoaded.rings], [4, 7, 5]);
+
+const ovLoaded = api.applyPresetFromHash('#world=ember&rings=9,1,2&bp=WA3-387-55-65-70-45-0');
+assert.equal(ovLoaded.isOverridden, true);
+assert.equal(api.core.world.id, 'ember');
+assert.equal(api.restoreDerivedPreset(), true);
+assert.equal(api.core.world.id, 'enchanted');
+assert.equal(api.core.indexOf(0), 4);
+assert.equal(api.core.indexOf(1), 7);
+assert.equal(api.core.indexOf(2), 5);
 assert.equal(api.applyPresetFromHash('#invalid'), null, 'Malformed hash safely ignored');
+assert.equal(api.applyPresetFromHash('#bp=BAD-CODE'), null, 'Invalid blueprint rejected');
 
 const portalHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
 for (const appPath of expectedPaths) {

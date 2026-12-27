@@ -2,17 +2,20 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
+const WHE = require(path.join(rootDir, 'whitmore-harmonic-engine.js'));
 const html = fs.readFileSync(path.join(rootDir, 'Whitmore_Threshold_Anomaly_Lab_Rev05.html'), 'utf8');
 
-// 0. Zero unintended external dependencies (allow official Telegram SDK + local nav only) & zero shadowBlur
+// 0. Zero unintended external dependencies (allow official Telegram SDK + local nav & engine only) & zero shadowBlur
 const extUrls = (html.match(/https?:\/\/[^\s"'`<>]+/g) || []).filter((u) => u !== 'https://telegram.org/js/telegram-web-app.js');
 assert.equal(extUrls.length, 0, `Unexpected external URLs: ${extUrls}`);
 const extTags = (html.match(/<(?:script[^>]+src|link[^>]+href|img[^>]+src)="([^"]+)"/gi) || [])
-  .filter((t) => !t.includes('telegram-web-app.js') && !t.includes('laboratory-navigation.css') && !t.includes('laboratory-navigation.js'));
+  .filter((t) => !t.includes('telegram-web-app.js') && !t.includes('laboratory-navigation.css') && !t.includes('laboratory-navigation.js') && !t.includes('whitmore-harmonic-engine.js'));
 assert.equal(extTags.length, 0, `Unexpected external tags: ${extTags}`);
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1];
 assert.ok(!/\.shadowBlur\b/.test(script), 'Zero shadowBlur property usage');
@@ -51,7 +54,7 @@ const document = {
   addEventListener() {},
 };
 const ctx = {
-  window: { location: { hash: '' }, devicePixelRatio: 2, addEventListener() {} },
+  window: { location: { hash: '' }, devicePixelRatio: 2, addEventListener() {}, WhitmoreHarmonicEngine: WHE },
   document,
   localStorage: { getItem: () => null, setItem() {} },
   navigator: { clipboard: { last: '', async writeText(t) { this.last = t; } } },
@@ -117,6 +120,7 @@ const nullEv = api.evaluate();
 assert.equal(nullEv.outcome, 'Void Containment Breach');
 assert.equal(document.getElementById('link-lab').href, 'Whitmore_Arcane_Composition_Lab_Rev03.html#bp=WA3-387-55-65-70-45-0');
 assert.equal(document.getElementById('link-witches').href, 'Whitmore_Witches_Three_Laboratory.html#bp=WA3-387-55-65-70-45-0');
+assert.equal(document.getElementById('link-composer').href, 'Reliqua_The_Composer_Harmonic_Worlds_Rev10.html#world=enchanted&rings=4,7,5&bp=WA3-387-55-65-70-45-0');
 
 // 5. Containment Dossier & Register recording
 const dossier = api.buildDossier(nullEv);

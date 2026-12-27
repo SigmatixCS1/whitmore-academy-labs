@@ -110,6 +110,7 @@
   <button id="decon-copy-report" type="button" disabled>Copy Deconstruction Report</button>
   <button id="decon-copy-prompt" type="button" disabled>Copy AI Deconstruction Prompt</button>
   <a id="decon-lab-link" class="decon-link" href="Whitmore_Arcane_Composition_Lab_Rev03.html">Open in Arcane Lab →</a>
+  <a id="decon-threshold-link" class="decon-link" href="Whitmore_Threshold_Anomaly_Lab_Rev05.html">Test in Threshold Lab →</a>
   <a id="decon-composer-link" class="decon-link" href="Reliqua_The_Composer_Harmonic_Worlds_Rev10.html">Open in Composer →</a>
 </div>
 <div id="decon-status" class="decon-status" aria-live="polite">READY · PASTE A BLUEPRINT OR OPEN WITH #BP=WA3-...</div>
@@ -354,208 +355,51 @@ setState(defaults);switchMode(location.hash.slice(1)||document.documentElement.d
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js" async></script>
 <script src="laboratory-navigation.js" defer></script>
+<script src="whitmore-harmonic-engine.js"></script>
 <script>
 (() => {
   'use strict';
-  // Isolated Rev 02 Deconstruction Engine (reads WA3-... codes, Bot Channel Cards, or whitmore.spell-datasheet.v1 JSON)
-  const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+  // Unified Rev 02 Deconstruction Engine — powered by whitmore-harmonic-engine.js
+  const WHE = window.WhitmoreHarmonicEngine;
+  if (!WHE) throw new Error('whitmore-harmonic-engine.js failed to load');
+  const clamp = WHE.clamp;
   const SAMPLE_BP = 'WA3-387-55-65-70-45-0'; // Null Vessel (Earth + Void · Spherical · Hold)
-  const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-  const PRIMARY = [
-    { id: 'fire', name: 'Fire', adj: 'Thermal', noun: 'Ignition', burden: 8, volatility: 18, density: 4, baseMag: 14 },
-    { id: 'water', name: 'Water', adj: 'Tidal', noun: 'Current', burden: 6, volatility: 8, density: 6, baseMag: 6 },
-    { id: 'air', name: 'Air', adj: 'Kinetic', noun: 'Gale', burden: 5, volatility: 14, density: 2, baseMag: 8 },
-    { id: 'earth', name: 'Earth', adj: 'Lithic', noun: 'Bastion', burden: 7, volatility: 4, density: 14, baseMag: 10 },
-    { id: 'lightning', name: 'Lightning', adj: 'Voltaic', noun: 'Arc', burden: 15, volatility: 26, density: 3, baseMag: 20 },
-    { id: 'light', name: 'Light', adj: 'Radiant', noun: 'Lumen', burden: 6, volatility: 6, density: 4, baseMag: 9 },
-    { id: 'shadow', name: 'Shadow', adj: 'Umbral', noun: 'Veil', burden: 9, volatility: 11, density: 5, baseMag: 7 },
-    { id: 'void', name: 'Void', adj: 'Null', noun: 'Breach', burden: 28, volatility: 24, density: 16, baseMag: 18 },
-  ];
-  const BLEND = [{ id: 'pure', name: 'Pure' }, ...PRIMARY, { id: 'resonant', name: 'Resonant' }];
-  const ARCH = [
-    { id: 'six-cast', name: 'Six-Ring · Cast', shape: 'six', delivery: 'Cast', corr: 4, demand: 10, mag: 6, contain: 6, persist: 2, tol: 4, nature: 'force' },
-    { id: 'six-staged', name: 'Six-Ring · Staged', shape: 'six', delivery: 'Staged', corr: 8, demand: 18, mag: 10, contain: 4, persist: -16, tol: -8, nature: 'bind' },
-    { id: 'tri-pulse', name: 'Triangular · Pulse', shape: 'tri', delivery: 'Pulse', corr: 2, demand: 4, mag: 16, contain: -8, persist: -12, tol: 8, nature: 'force' },
-    { id: 'tri-touch', name: 'Triangular · Touch', shape: 'tri', delivery: 'Contact', corr: 12, demand: -6, mag: 12, contain: 10, persist: 8, tol: 12, nature: 'bind' },
-    { id: 'lat-field', name: 'Lattice · Field', shape: 'lat', delivery: 'Field', corr: 6, demand: 12, mag: -4, contain: 8, persist: 16, tol: 2, nature: 'illum' },
-    { id: 'lat-anchor', name: 'Lattice · Anchor', shape: 'lat', delivery: 'Artifact', corr: 10, demand: 14, mag: -6, contain: 14, persist: 24, tol: 6, nature: 'bind' },
-    { id: 'sph-ward', name: 'Spherical · Ward', shape: 'sph', delivery: 'Barrier', corr: 8, demand: 6, mag: -10, contain: 24, persist: 14, tol: 10, nature: 'ward' },
-    { id: 'sph-hold', name: 'Spherical · Hold', shape: 'sph', delivery: 'Dormant', corr: 6, demand: 10, mag: 2, contain: 18, persist: 18, tol: 4, nature: 'ward' },
-    { id: 'spr-chan', name: 'Spiral · Channel', shape: 'spr', delivery: 'Stream', corr: 0, demand: 16, mag: 14, contain: -10, persist: -6, tol: -10, nature: 'force' },
-    { id: 'nst-seal', name: 'Nested · Seal', shape: 'nst', delivery: 'Containment', corr: 10, demand: 22, mag: -4, contain: 22, persist: 20, tol: -6, nature: 'bind' },
-  ];
-  const MODS = {
-    delay:       { label: 'Delay', corr: 2, access: 6, load: 5, tol: -4, persist: -10, mag: 0, backlash: 2 },
-    conditional: { label: 'Conditional', corr: 6, access: 10, load: 8, tol: -6, persist: -14, mag: 4, backlash: 4 },
-    bound:       { label: 'Bound', corr: 5, access: 4, load: 6, tol: 4, persist: 14, mag: -4, backlash: -6 },
-    recursive:   { label: 'Recursive', corr: -4, access: 14, load: 16, tol: -12, persist: 6, mag: 14, backlash: 16 },
-  };
-  const WORLDS = {
-    celestial:  { id: 'celestial',  name: 'Celestial',  mode: 'Lydian',    scale: [0, 2, 6, 7, 11], root: 261.63, oct: [-1, 0, 0] },
-    dreamscape: { id: 'dreamscape', name: 'Dreamscape', mode: 'Aeolian',   scale: [0, 2, 3, 7, 10], root: 220.00, oct: [-1, 0, 0] },
-    ember:      { id: 'ember',      name: 'Ember',      mode: 'Phrygian',  scale: [0, 1, 4, 7, 10], root: 196.00, oct: [-1, 0, 0] },
-    oceanic:    { id: 'oceanic',    name: 'Oceanic',    mode: 'Dorian',    scale: [0, 3, 5, 7, 9],  root: 174.61, oct: [-1, 0, 0] },
-    enchanted:  { id: 'enchanted',  name: 'Enchanted',  mode: 'Yo Mode',   scale: [0, 2, 5, 7, 9],  root: 233.08, oct: [-1, 0, 0] },
-    lunar:      { id: 'lunar',      name: 'Lunar',      mode: 'Hirajoshi', scale: [0, 2, 3, 7, 8],  root: 146.83, oct: [-1, 0, 1] },
-  };
-  const A2W = {
-    fire: { w: 'ember', sb: 0, hb: 0 }, water: { w: 'oceanic', sb: 0, hb: 0 },
-    air: { w: 'celestial', sb: 2, hb: 2 }, earth: { w: 'enchanted', sb: -1, hb: -1 },
-    lightning: { w: 'ember', sb: 3, hb: 2 }, light: { w: 'celestial', sb: 1, hb: 0 },
-    shadow: { w: 'dreamscape', sb: 0, hb: -1 }, void: { w: 'lunar', sb: -1, hb: 0 },
-  };
-
-  function evalBlend(p, b) {
-    if (b.id === 'pure') return { kind: 'SINGULAR', corr: 4, mag: 0, contain: 6, persist: 6, backlash: -4, tol: 6 };
-    if (b.id === p.id) return { kind: 'FOCUSED PURITY', corr: 10, mag: 12, contain: 2, persist: 2, backlash: 6, tol: 4 };
-    if (b.id === 'resonant') return { kind: 'AMPLIFICATION', corr: 6, mag: 16, contain: -8, persist: -4, backlash: 14, tol: -8 };
-    const pair = [p.id, b.id].sort().join('+');
-    const tbl = {
-      'air+fire': { kind: 'CATALYSIS', corr: 10, mag: 18, contain: -10, persist: -12, backlash: 10, tol: -4 },
-      'lightning+water': { kind: 'CONDUCTION', corr: 8, mag: 22, contain: -16, persist: -6, backlash: 20, tol: -12 },
-      'earth+water': { kind: 'SYNERGY', corr: 12, mag: 2, contain: 14, persist: 14, backlash: -6, tol: 8 },
-      'light+shadow': { kind: 'CONTRAST', corr: 10, mag: 8, contain: 6, persist: 8, backlash: 6, tol: -2 },
-      'air+earth': { kind: 'INTERFERENCE', corr: -8, mag: -2, contain: -6, persist: -4, backlash: 10, tol: -8 },
-      'fire+water': { kind: 'INTERFERENCE', corr: -6, mag: -4, contain: -8, persist: -10, backlash: 14, tol: -10 },
-      'earth+lightning': { kind: 'GROUNDING', corr: 10, mag: -4, contain: 18, persist: 6, backlash: -12, tol: 10 },
-      'air+lightning': { kind: 'CATALYSIS', corr: 6, mag: 16, contain: -12, persist: -8, backlash: 16, tol: -10 },
-      'light+fire': { kind: 'SYNERGY', corr: 12, mag: 12, contain: 2, persist: 4, backlash: 4, tol: 4 },
-      'earth+fire': { kind: 'SYNERGY', corr: 8, mag: 10, contain: 10, persist: 12, backlash: 2, tol: 6 },
-      'shadow+void': { kind: 'NULLIFICATION', corr: -2, mag: 10, contain: -14, persist: 4, backlash: 18, tol: -14 },
-      'light+void': { kind: 'NULLIFICATION', corr: -12, mag: 6, contain: -18, persist: -8, backlash: 22, tol: -18 },
-      'air+light': { kind: 'SYNERGY', corr: 10, mag: 6, contain: 4, persist: 2, backlash: -4, tol: 6 },
-      'shadow+water': { kind: 'SYNERGY', corr: 8, mag: 4, contain: 8, persist: 10, backlash: 0, tol: 4 },
-      'earth+light': { kind: 'SYNERGY', corr: 6, mag: 4, contain: 12, persist: 12, backlash: -6, tol: 6 },
-      'earth+shadow': { kind: 'SYNERGY', corr: 6, mag: 2, contain: 10, persist: 14, backlash: -2, tol: 4 },
-      'air+shadow': { kind: 'SYNERGY', corr: 8, mag: 4, contain: 2, persist: 6, backlash: 2, tol: 2 },
-      'lightning+light': { kind: 'CATALYSIS', corr: 6, mag: 18, contain: -12, persist: -10, backlash: 14, tol: -8 },
-      'lightning+shadow': { kind: 'CONTRAST', corr: 2, mag: 12, contain: -8, persist: -4, backlash: 12, tol: -8 },
-      'air+water': { kind: 'SYNERGY', corr: 10, mag: 6, contain: 2, persist: 4, backlash: 0, tol: 4 },
-    };
-    if (p.id === 'void' || b.id === 'void') return tbl[pair] || { kind: 'NULLIFICATION', corr: -10, mag: 8, contain: -20, persist: -6, backlash: 20, tol: -16 };
-    return tbl[pair] || { kind: 'BLENDED', corr: 4, mag: 6, contain: 2, persist: 2, backlash: 4, tol: 0 };
-  }
+  const MODS = WHE.MODIFIERS;
 
   function parseInput(rawText) {
-    const text = String(rawText || '').trim();
-    if (!text) return null;
-    // Try JSON datasheet first
-    if (text.startsWith('{')) {
-      try {
-        const obj = JSON.parse(text);
-        if (typeof obj?.blueprint === 'string') {
-          const parsed = parseBlueprintCode(obj.blueprint);
-          if (parsed) return { ...parsed, source: 'json', rawJson: obj };
-        }
-      } catch (_) {}
-    }
-    // Otherwise extract WA3-... blueprint from plain code, hash, or Bot Channel Card
-    const m = text.match(/WA3-(\d)(\d)(\d)-(\d+)-(\d+)-(\d+)-(\d+)-([0-9a-f])/i);
-    if (!m) return null;
-    return parseBlueprintCode(m[0]);
-  }
-
-  function parseBlueprintCode(code) {
-    const m = String(code || '').trim().match(/^WA3-(\d)(\d)(\d)-(\d+)-(\d+)-(\d+)-(\d+)-([0-9a-f])$/i);
-    if (!m) return null;
-    const idx = [+m[1], +m[2], +m[3]];
-    if (idx[0] >= PRIMARY.length || idx[1] >= BLEND.length || idx[2] >= ARCH.length) return null;
-    const bits = parseInt(m[8], 16);
-    return {
-      source: 'blueprint',
-      blueprint: m[0].toUpperCase(),
-      indices: idx,
-      params: {
-        intensity: clamp(+m[4], 5, 100),
-        containment: clamp(+m[5], 0, 100),
-        precision: clamp(+m[6], 10, 100),
-        scale: clamp(+m[7], 10, 100),
-      },
-      mods: { delay: !!(bits & 1), conditional: !!(bits & 2), bound: !!(bits & 4), recursive: !!(bits & 8) },
-    };
-  }
-
-  function noteInfo(world, ring, step) {
-    const semi = world.scale[((step % 5) + 5) % 5] + 12 * Math.floor(step / 5) + 12 * world.oct[ring];
-    const freq = world.root * Math.pow(2, semi / 12);
-    const midi = Math.round(69 + 12 * Math.log2(freq / 440));
-    return { note: `${NOTE_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`, semi };
-  }
-
-  function relationLabel(world, steps) {
-    const pcs = steps.map((s, r) => ((noteInfo(world, r, s).semi % 12) + 12) % 12);
-    const ints = [];
-    for (let a = 0; a < 3; a++) for (let b = a + 1; b < 3; b++) { const d = Math.abs(pcs[a] - pcs[b]); ints.push(Math.min(d, 12 - d)); }
-    const uniq = new Set(pcs).size;
-    if (uniq === 1) return 'UNISON CONVERGENCE';
-    if (uniq === 2 && ints.includes(5)) return 'OPEN FIFTH DYAD';
-    if (ints.includes(6) && (ints.includes(1) || ints.includes(2))) return 'INTERFERING TENSION';
-    if (ints.includes(6)) return 'SYMMETRIC TENSION';
-    if (ints.includes(5) && (ints.includes(3) || ints.includes(4))) return 'ANCHORED HARMONY';
-    if (ints.includes(1) || ints.includes(2)) return 'CLOSE CLUSTER';
-    if (ints.includes(5)) return 'RESONANT FOURTH / FIFTH';
-    return 'SUSPENDED FIELD';
+    const parsed = WHE.parseBlueprintInput(rawText);
+    if (!parsed) return null;
+    return parsed;
   }
 
   function analyzeWorking(parsed) {
-    const p = PRIMARY[parsed.indices[0]], b = BLEND[parsed.indices[1]], a = ARCH[parsed.indices[2]];
-    const { intensity, containment, precision, scale } = parsed.params;
-    const activeMods = Object.keys(parsed.mods).filter((k) => parsed.mods[k]);
-    const bl = evalBlend(p, b);
-    let mCorr = 0, mAcc = 0, mLoad = 0, mTol = 0, mPersist = 0, mMag = 0, mBack = 0;
-    for (const k of activeMods) {
-      const m = MODS[k];
-      mCorr += m.corr; mAcc += m.access; mLoad += m.load; mTol += m.tol; mPersist += m.persist; mMag += m.mag; mBack += m.backlash;
-    }
-    const fitBonus = (p.id === 'earth' && (a.shape === 'lat' || a.shape === 'sph')) ? 10 : (p.id === 'lightning' && a.shape === 'tri') ? 8 : (p.id === 'fire' && (a.shape === 'tri' || a.shape === 'six')) ? 6 : (p.id === 'water' && (a.shape === 'spr' || a.shape === 'sph')) ? 8 : (p.id === 'void' && a.shape === 'nst') ? 10 : (p.id === 'void' && a.shape === 'tri') ? -10 : 0;
+    const record = WHE.translateBlueprint(parsed);
+    if (!record) return null;
+    const { original, calculated, harmonic, links } = record;
+    const p = WHE.PRIMARY_ASPECTS[original.indices[0]];
+    const b = WHE.BLEND_ASPECTS[original.indices[1]];
+    const a = WHE.ARCHITECTURES[original.indices[2]];
+    const { intensity, scale } = original.params;
+    const activeMods = calculated.activeModKeys;
+    const {
+      correspondence, access, capacityLoad, tolerance,
+      magnitude, margin, persistence, backlash,
+      blendKind, outcome, outcomeTone, archetype,
+    } = calculated;
 
-    const correspondence = Math.round(clamp(58 + bl.corr + a.corr + fitBonus + mCorr + (precision - 50) * 0.34 - (scale > 75 ? 6 : 0)));
-    const access = Math.round(clamp(20 + p.burden * 1.3 + (b.id === 'pure' ? 0 : 12) + a.demand * 0.9 + mAcc + scale * 0.22 - (precision - 50) * 0.16));
-    const capacityLoad = Math.round(clamp(16 + intensity * 0.44 + p.burden * 0.8 + p.density * 0.7 + scale * 0.24 + a.demand * 0.5 + mLoad + (b.id === 'resonant' ? 12 : 0)));
-    const tolerance = Math.round(clamp(74 - p.volatility * 0.85 + bl.tol + a.tol + mTol + (precision - 50) * 0.45 + (containment - 50) * 0.2 - intensity * 0.18));
-    const magnitude = Math.round(clamp(12 + intensity * 0.62 + p.baseMag + bl.mag + a.mag + mMag - scale * 0.16 + (correspondence - 60) * 0.2));
-    const margin = Math.round(clamp(containment * 0.78 + a.contain + bl.contain - intensity * 0.36 - p.volatility * 0.55 - scale * 0.18 + (precision - 50) * 0.22));
-    const complexityDrag = activeMods.length * 9 + (b.id === 'pure' ? 0 : 6) + Math.max(0, intensity - 60) * 0.35;
-    const persistence = Math.round(clamp(52 + a.persist + bl.persist + mPersist + (containment - 50) * 0.24 - complexityDrag + (scale < 35 ? 6 : 0)));
-    const backlash = Math.round(clamp(8 + (100 - margin) * 0.42 + p.volatility * 0.55 + bl.backlash + mBack + Math.max(0, capacityLoad - 70) * 0.6 - (precision - 50) * 0.28));
-
-    let outcome = 'Clean Release', outcomeTone = 'good';
-    if (correspondence < 32) { outcome = 'Phase Inversion'; outcomeTone = 'bad'; }
-    else if (margin < 22 && backlash > 62) { outcome = 'Runaway Cascade'; outcomeTone = 'bad'; }
-    else if (margin < 28) { outcome = 'Containment Fracture'; outcomeTone = 'bad'; }
-    else if (capacityLoad > 88 && tolerance < 36) { outcome = 'Stalled Reflex'; outcomeTone = 'warn'; }
-    else if (magnitude < 24 || persistence < 18) { outcome = 'Dissipation'; outcomeTone = 'warn'; }
-    else if (backlash > 58 || tolerance < 34) { outcome = 'Unstable Manifestation'; outcomeTone = 'warn'; }
-
-    const dNoun = { Cast: p.noun, Staged: 'Snare', Pulse: 'Lance', Contact: 'Imprint', Field: 'Field', Artifact: 'Artifact', Barrier: 'Ward', Dormant: 'Vessel', Stream: 'Conduit', Containment: 'Seal' }[a.delivery] || p.noun;
-    const prefix = b.id === 'pure' ? p.adj : ({ CATALYSIS: 'Catalyzed', CONDUCTION: 'Conductive', SYNERGY: 'Harmonized', CONTRAST: 'Refracted', INTERFERENCE: 'Sheared', NULLIFICATION: 'Null', GROUNDING: 'Grounded', 'FOCUSED PURITY': 'Concentrated', AMPLIFICATION: 'Amplified' }[bl.kind] || b.name);
-    const archetype = `${prefix} ${dNoun}`;
-
-    // Harmonic Worlds translation & blind spot detection
-    const mw = A2W[p.id] || A2W.fire;
-    const world = WORLDS[mw.w];
-    const rings = [
-      Math.round(clamp((intensity - 5) / 95 * 9 + mw.sb, 0, 9)),
-      Math.round(clamp(parsed.indices[2], 0, 9)),
-      Math.round(clamp(((persistence + containment) / 20) + mw.hb, 0, 9)),
-    ];
-    const notes = rings.map((s, r) => noteInfo(world, r, s).note);
-    const relation = relationLabel(world, rings);
-    const bridgeLink = `Reliqua_The_Composer_Harmonic_Worlds_Rev10.html#world=${world.id}&rings=${rings.join(',')}&bp=${parsed.blueprint}`;
-
-    // Coven Weakness Analysis
+    // Coven Weakness Analysis (Witches Three laboratory-specific observations)
     const laura = [];
     if (correspondence < 50) laura.push(`Weak Structural Correspondence (${correspondence}%): ${p.name} resists ${a.name} geometry — vulnerable to phase disruption.`);
     else laura.push(`Correspondence holds at ${correspondence}%, though ${a.name} fixes the delivery shape to ${a.delivery}.`);
     if (access >= 60) laura.push(`High Access Complexity (${access}%): slow setup makes the initiation window easy to interrupt.`);
-    if (activeMods.length >= 2 || parsed.mods.conditional || parsed.mods.delay) laura.push(`Staging drag from ${activeMods.map((k) => MODS[k].label).join(' + ')} pulls Persistence down to ${persistence}%.`);
+    if (activeMods.length >= 2 || original.mods.conditional || original.mods.delay) laura.push(`Staging drag from ${activeMods.map((k) => MODS[k].label).join(' + ')} pulls Persistence down to ${persistence}%.`);
     if (persistence < 35) laura.push(`Short Persistence (${persistence}%): an opponent can simply wait out the working before it lands.`);
 
     const heather = [];
-    if (['NULLIFICATION', 'INTERFERENCE', 'CONDUCTION', 'CATALYSIS'].includes(bl.kind)) {
-      heather.push(`${p.name} + ${b.name} creates ${bl.kind} — inherent cross-current inside the channel itself.`);
+    if (['NULLIFICATION', 'INTERFERENCE', 'CONDUCTION', 'CATALYSIS'].includes(blendKind)) {
+      heather.push(`${p.name} + ${b.name} creates ${blendKind} — inherent cross-current inside the channel itself.`);
     } else {
-      heather.push(`Channel pairing (${p.name} + ${b.name} · ${bl.kind}) carries moderate internal friction.`);
+      heather.push(`Channel pairing (${p.name} + ${b.name} · ${blendKind}) carries moderate internal friction.`);
     }
     if (margin < 32) heather.push(`Critical Containment Margin (${margin}%): the shell is already near fracture before external interference.`);
     else if (margin < 50) heather.push(`Thin Containment Margin (${margin}%): targeted counter-pressure could rupture containment.`);
@@ -566,21 +410,21 @@ setState(defaults);switchMode(location.hash.slice(1)||document.documentElement.d
     if (capacityLoad >= 70) mara.push(`Elevated Capacity Load (${capacityLoad}%): amplifying this working risks vessel overload before magnitude gains pay off.`);
     else mara.push(`Capacity Load sits at ${capacityLoad}% — headroom exists, but scaling past +20% intensity compresses safety rapidly.`);
     if (tolerance < 50) mara.push(`Narrow Execution Tolerance (${tolerance}%): minor tremors or drift destabilize resonance.`);
-    if (parsed.mods.recursive) mara.push(`Recursive modifier compounds backlash (+16%) on every feedback cycle.`);
+    if (original.mods.recursive) mara.push(`Recursive modifier compounds backlash (+16%) on every feedback cycle.`);
     if (scale >= 70) mara.push(`Wide Scale / Radius (${scale}%) dilutes force and exposes more surface area to disruption.`);
     if (outcomeTone === 'bad') mara.push(`Primary failure vector: ${outcome} — disruption succeeds fastest by nudging intensity up rather than blocking it.`);
 
-    const pleasantChord = ['ANCHORED HARMONY', 'UNISON CONVERGENCE', 'OPEN FIFTH DYAD', 'RESONANT FOURTH / FIFTH'].includes(relation);
-    const blindSpot = outcomeTone !== 'good' && pleasantChord
-      ? `Harmonic Blind Spot: In ${world.name} (${world.mode}), ${notes.join(' / ')} reads as ${relation} — a deceptively reassuring chord that masks a projected ${outcome} (Margin ${margin}%, Backlash ${backlash}%).`
-      : `Harmonic Readout: ${world.name} (${world.mode}) yields ${notes.join(' / ')} (${relation}). Cross-check against ${outcome} rather than assuming sonic stability equals structural safety.`;
+    const notes = harmonic.notes.map((n) => n.note);
+    const blindSpot = harmonic.isHarmonicBlindSpot
+      ? `Harmonic Blind Spot: In ${harmonic.worldName} (${harmonic.modeLabel}), ${notes.join(' / ')} reads as ${harmonic.relationship} — a deceptively reassuring chord that masks a projected ${outcome} (Margin ${margin}%, Backlash ${backlash}%).`
+      : `Harmonic Readout: ${harmonic.worldName} (${harmonic.modeLabel}) yields ${notes.join(' / ')} (${harmonic.relationship}). Cross-check against ${outcome} rather than assuming sonic stability equals structural safety.`;
 
     const fragilityScore = Math.round(clamp((100 - margin) * 0.4 + backlash * 0.35 + Math.max(0, 65 - tolerance) * 0.25 + (outcomeTone === 'bad' ? 18 : outcomeTone === 'warn' ? 8 : 0)));
     const fragilityTier = fragilityScore >= 62 ? 'HIGH FRAGILITY' : fragilityScore >= 38 ? 'MODERATE FRAGILITY' : 'RESILIENT';
 
     const reportText = [
-      `WITCHES THREE · DECONSTRUCTION BRIEF [${parsed.blueprint}]`,
-      `Working: ${archetype} (${p.name} + ${b.name} · ${bl.kind} · ${a.name})`,
+      `WITCHES THREE · DECONSTRUCTION BRIEF [${original.blueprint}]`,
+      `Working: ${archetype} (${p.name} + ${b.name} · ${blendKind} · ${a.name})`,
       `Projected Outcome: ${outcome} | Fragility: ${fragilityTier} (${fragilityScore}%)`,
       ``,
       `LAURA (Initiation): ${laura.join(' ')}`,
@@ -588,7 +432,7 @@ setState(defaults);switchMode(location.hash.slice(1)||document.documentElement.d
       `MARA (Amplification): ${mara.join(' ')}`,
       ``,
       blindSpot,
-      `Composer Ref: ${bridgeLink}`,
+      `Composer Ref: ${links.composer}`,
     ].join('\n');
 
     const aiPromptText = [
@@ -605,12 +449,18 @@ setState(defaults);switchMode(location.hash.slice(1)||document.documentElement.d
     ].join('\n');
 
     return {
-      blueprint: parsed.blueprint, archetype, primary: p, blend: b, arch: a, params: parsed.params,
-      mods: activeMods, blendKind: bl.kind,
+      schemaVersion: WHE.SCHEMA_VERSION,
+      translationVersion: WHE.TRANSLATION_VERSION,
+      blueprint: original.blueprint,
+      archetype, primary: p, blend: b, arch: a, params: original.params,
+      mods: activeMods, blendKind,
       correspondence, access, capacityLoad, tolerance, magnitude, margin, persistence, backlash,
       outcome, outcomeTone, fragilityScore, fragilityTier,
       laura, heather, mara, blindSpot,
-      worldName: world.name, notes, relation, bridgeLink, reportText, aiPromptText,
+      worldName: harmonic.worldName, notes, relation: harmonic.relationship,
+      bridgeLink: links.composer,
+      links,
+      reportText, aiPromptText,
     };
   }
 
@@ -641,8 +491,9 @@ setState(defaults);switchMode(location.hash.slice(1)||document.documentElement.d
     fillList(byId('decon-heather-list'), a.heather);
     fillList(byId('decon-mara-list'), a.mara);
     byId('decon-blindspot').innerHTML = `<strong>Harmonic Cross-Check · ${a.worldName}:</strong> ${a.blindSpot.replace(/^Harmonic (?:Blind Spot|Readout):\s*/i, '')}`;
-    byId('decon-lab-link').href = `Whitmore_Arcane_Composition_Lab_Rev03.html#bp=${a.blueprint}`;
-    byId('decon-composer-link').href = a.bridgeLink;
+    byId('decon-lab-link').href = a.links.arcaneLab;
+    byId('decon-threshold-link').href = a.links.thresholdLab;
+    byId('decon-composer-link').href = a.links.composer;
     byId('decon-sync').disabled = false;
     byId('decon-copy-report').disabled = false;
     byId('decon-copy-prompt').disabled = false;

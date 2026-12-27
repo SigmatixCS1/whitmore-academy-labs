@@ -2,10 +2,13 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
+const WHE = require(path.join(rootDir, 'whitmore-harmonic-engine.js'));
 const html = fs.readFileSync(path.join(rootDir, 'Whitmore_Witches_Three_Laboratory.html'), 'utf8');
 const rev03Html = fs.readFileSync(path.join(rootDir, 'Whitmore_Arcane_Composition_Lab_Rev03.html'), 'utf8');
 
@@ -35,7 +38,7 @@ const document = {
 
 let updateCalls = 0;
 const ctx = {
-  window: { location: { hash: '' }, addEventListener() {} },
+  window: { location: { hash: '' }, addEventListener() {}, WhitmoreHarmonicEngine: WHE },
   document,
   navigator: { clipboard: { last: '', async writeText(t) { this.last = t; } } },
   update() { updateCalls++; },

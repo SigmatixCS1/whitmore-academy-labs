@@ -537,6 +537,7 @@
         <a id="link-composer" class="action-link" href="Reliqua_The_Composer_Harmonic_Worlds_Rev10.html">Composer →</a>
       </div>
       <div id="bp-status" class="bp-status" aria-live="polite">No blueprint applied · Using manual vessel controls</div>
+      <div id="bp-harmonic" class="bp-status" style="color:var(--gold);text-transform:none;letter-spacing:.03em;margin-top:4px" hidden></div>
       <pre id="dossier-pre" class="dossier-pre" hidden tabindex="0"></pre>
     </section>
 
@@ -573,14 +574,18 @@
     </footer>
   </main>
 
+  <script src="whitmore-harmonic-engine.js"></script>
   <script>
   (() => {
     'use strict';
 
+    const WHE = window.WhitmoreHarmonicEngine;
+    if (!WHE) throw new Error('whitmore-harmonic-engine.js failed to load');
+
     const TAU = Math.PI * 2;
     const STORAGE_KEY = 'whitmore-threshold-anomaly-rev05-v1';
     const SAMPLE_BP = 'WA3-387-55-65-70-45-0'; // Null Vessel
-    const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+    const clamp = WHE.clamp;
     const $ = (id) => document.getElementById(id);
 
     const DESTINATIONS = [
@@ -608,36 +613,34 @@
       threshold: { name: 'Threshold', title: 'Threshold · Unstable Rift',   color: '#82d9e4', burden: 18, riskAdd: 12, confCap: 64, desc: 'A boundary operating as an interface. Without a verified anchor, a closed seam remains latent rather than absent.' },
     };
 
-    // Minimal WA3 blueprint decoder matching Arcane Composition Lab Rev 03
-    const ASPECT_NAMES = ['Fire', 'Water', 'Air', 'Earth', 'Lightning', 'Light', 'Shadow', 'Void'];
-    const BLEND_NAMES = ['Pure', ...ASPECT_NAMES, 'Resonant'];
-    const ARCH_TO_VESSEL = [0, 0, 1, 1, 2, 2, 3, 3, 0, 3];
+    // Blueprint parser delegated to single authoritative whitmore-harmonic-engine.js
     function parseBlueprintInput(raw) {
-      const text = String(raw || '').trim();
-      if (!text) return null;
-      const m = text.match(/WA3-(\d)(\d)(\d)-(\d+)-(\d+)-(\d+)-(\d+)-([0-9a-f])/i);
-      if (!m) return null;
-      const pIdx = +m[1], bIdx = +m[2], aIdx = +m[3];
-      if (pIdx >= ASPECT_NAMES.length || bIdx >= BLEND_NAMES.length || aIdx >= 10) return null;
-      const intensity = clamp(+m[4], 5, 100);
-      const containment = clamp(+m[5], 0, 100);
-      const precision = clamp(+m[6], 10, 100);
-      const scale = clamp(+m[7], 10, 100);
-      const bits = parseInt(m[8], 16);
-      const primary = ASPECT_NAMES[pIdx];
-      const blend = BLEND_NAMES[bIdx];
-      const hasVoid = primary === 'Void' || blend === 'Void';
-      const hasAbyssBias = (primary === 'Shadow' && blend === 'Void') || (primary === 'Void' && blend === 'Shadow');
-      const anchorHint = (primary === 'Earth' || primary === 'Light') ? 'sig' : (bits & 4) ? 'tri' : hasVoid ? 'none' : 'mem';
+      const record = WHE.translateBlueprint(raw);
+      if (!record) return null;
+      const { original, calculated, harmonic, links } = record;
+      const arch = WHE.ARCHITECTURES[original.indices[2]];
+      const primary = WHE.PRIMARY_ASPECTS[original.indices[0]];
+      const hasVoid = primary.id === 'void' || original.blendName === 'Void';
+      const hasAbyssBias = (primary.id === 'shadow' && original.blendName === 'Void') || (primary.id === 'void' && original.blendName === 'Shadow');
+      const anchorHint = (primary.id === 'earth' || primary.id === 'light') ? 'sig' : original.mods.bound ? 'tri' : hasVoid ? 'none' : 'mem';
       return {
-        code: m[0].toUpperCase(),
-        primary, blend,
-        vesselIdx: ARCH_TO_VESSEL[aIdx] ?? 0,
-        intensity, containment, precision, scale,
-        hasVoid, hasAbyssBias,
+        code: original.blueprint,
+        primary: original.primaryName,
+        blend: original.blendName,
+        vesselIdx: arch?.vesselIdx ?? 0,
+        intensity: original.params.intensity,
+        containment: original.params.containment,
+        precision: original.params.precision,
+        scale: original.params.scale,
+        hasVoid,
+        hasAbyssBias,
         anchorHint,
-        riskAdj: hasVoid ? 22 : (primary === 'Lightning' || primary === 'Fire') ? 10 : (primary === 'Earth' || primary === 'Light') ? -6 : 0,
-        confAdj: hasVoid ? -16 : (precision - 50) * 0.25,
+        riskAdj: hasVoid ? 22 : (primary.id === 'lightning' || primary.id === 'fire') ? 10 : (primary.id === 'earth' || primary.id === 'light') ? -6 : 0,
+        confAdj: hasVoid ? -16 : (original.params.precision - 50) * 0.25,
+        record,
+        calculated,
+        harmonic,
+        links,
       };
     }
 
@@ -763,6 +766,8 @@
       const bpPart = state.activeBp ? `${state.activeBp.code} (${state.activeBp.primary} + ${state.activeBp.blend})` : 'None (manual settings)';
       const json = {
         schema: 'whitmore.containment-dossier.v1',
+        schemaVersion: WHE.SCHEMA_VERSION,
+        translationVersion: WHE.TRANSLATION_VERSION,
         apparatus: 'Threshold & Anomaly Containment',
         revision: '05',
         exportedAt: new Date().toISOString(),
@@ -772,6 +777,8 @@
         architecture: ev.archName,
         anchor: state.mode === 'threshold' ? ANCHORS[state.anchor].name : 'N/A (study containment)',
         blueprint: bpPart,
+        originalBlueprint: state.activeBp ? state.activeBp.record.original : null,
+        harmonicTranslation: state.activeBp ? state.activeBp.harmonic : null,
         controls: {
           intensity: state.intensity,
           containment: state.containment,
@@ -782,6 +789,11 @@
           stability: ev.stability,
           anomalyRisk: ev.risk,
           theoreticalConfidence: ev.confidence,
+        },
+        labObservations: {
+          outcome: ev.outcome,
+          classification: ev.cls,
+          note: ev.note,
         },
         outcome: ev.outcome,
         note: ev.note,
@@ -864,9 +876,17 @@
       $('obs-text').textContent = ev.note;
       renderMetrics(ev);
       if (state.activeBp) {
-        $('link-lab').href = `Whitmore_Arcane_Composition_Lab_Rev03.html#bp=${state.activeBp.code}`;
-        $('link-witches').href = `Whitmore_Witches_Three_Laboratory.html#bp=${state.activeBp.code}`;
-        $('link-composer').href = `Reliqua_The_Composer_Harmonic_Worlds_Rev10.html#bp=${state.activeBp.code}`;
+        $('link-lab').href = state.activeBp.links.arcaneLab;
+        $('link-witches').href = state.activeBp.links.witchesThree;
+        // Standardized full preset link (#world=<id>&rings=<a>,<b>,<c>&bp=<WA3-...>)
+        $('link-composer').href = state.activeBp.links.composer;
+        const hEl = $('bp-harmonic');
+        if (hEl) {
+          hEl.hidden = false;
+          hEl.textContent = `Derived Harmonic: ${state.activeBp.harmonic.compactNotes}`;
+        }
+      } else if ($('bp-harmonic')) {
+        $('bp-harmonic').hidden = true;
       }
       if (state.dossierOpen) {
         $('dossier-pre').textContent = buildDossier(ev).card;

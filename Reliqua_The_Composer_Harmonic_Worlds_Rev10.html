@@ -204,6 +204,71 @@
     @media (prefers-reduced-motion: reduce) {
       button { transition: none; }
     }
+    .exp-badge {
+      text-align: center;
+      margin-top: 8px;
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(160, 178, 210, 0.45);
+    }
+    .bp-bar {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(228, 210, 173, 0.28);
+      background: rgba(12, 16, 28, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 11px;
+      color: var(--text);
+    }
+    .bp-bar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .bp-bar-code {
+      font: 11px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--gold);
+    }
+    .bp-bar-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border: 1px solid rgba(143, 209, 166, 0.55);
+      color: #9be2b6;
+    }
+    .bp-bar-pill.override {
+      border-color: rgba(240, 190, 103, 0.65);
+      color: #f4cc7e;
+    }
+    .bp-bar-actions {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 7px;
+      align-items: center;
+    }
+    .bp-bar-actions button,
+    .bp-bar-actions a {
+      min-height: 32px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(152, 172, 210, 0.32);
+      background: rgba(20, 26, 42, 0.85);
+      color: #e6ecf7;
+      font-size: 10.5px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .bp-bar-actions button:disabled { opacity: 0.45; cursor: default; }
   </style>
 </head>
 <body>
@@ -248,8 +313,22 @@
       Tap any ring point to jump &amp; play · Hold &amp; slide to glide · Hold white core to manifest
     </div>
     <div class="exp-badge">Whitmore Academy · Reliqua Annex · Main Harmonic Instrument</div>
+    <div id="bp-bar" class="bp-bar" hidden aria-live="polite">
+      <div class="bp-bar-top">
+        <span><span class="bp-bar-code" id="bp-bar-code">—</span> · <span id="bp-bar-meta">—</span></span>
+        <span id="bp-bar-pill" class="bp-bar-pill">Derived</span>
+      </div>
+      <div class="bp-bar-actions">
+        <button id="bp-restore-btn" type="button" disabled>Restore Derived</button>
+        <button id="bp-copy-preset-btn" type="button">Copy Musical Preset</button>
+        <a id="bp-link-arcane" href="Whitmore_Arcane_Composition_Lab_Rev03.html">Arcane Lab</a>
+        <a id="bp-link-threshold" href="Whitmore_Threshold_Anomaly_Lab_Rev05.html">Threshold Lab</a>
+        <a id="bp-link-witches" href="Whitmore_Witches_Three_Laboratory.html">Witches Three</a>
+      </div>
+    </div>
   </main>
 
+  <script src="whitmore-harmonic-engine.js"></script>
   <script>
   (() => {
     'use strict';
@@ -2361,58 +2440,204 @@
     window.addEventListener('pageshow', () => setPaused(document.hidden));
     window.addEventListener('blur', () => interaction.clearAll());
 
-    // Cross-app preset loader: accepts #world=<id>&rings=<a>,<b>,<c>&bp=<WA3-...>
+    // Cross-app preset loader powered by whitmore-harmonic-engine.js
+    // Accepts: #bp=WA3-... (derives world+rings), #world=<id>&rings=<a>,<b>,<c>&bp=<WA3-...>, or #world=<id>&rings=<a>,<b>,<c>
+    // Preserves intentional musical overrides separately from original blueprint; NEVER auto-plays audio.
+    const WHE = window.WhitmoreHarmonicEngine || null;
+    const bpBarEl = document.getElementById('bp-bar');
+    const bpCodeEl = document.getElementById('bp-bar-code');
+    const bpMetaEl = document.getElementById('bp-bar-meta');
+    const bpPillEl = document.getElementById('bp-bar-pill');
+    const bpRestoreBtn = document.getElementById('bp-restore-btn');
+    const bpCopyBtn = document.getElementById('bp-copy-preset-btn');
+    const bpLinkArcane = document.getElementById('bp-link-arcane');
+    const bpLinkThreshold = document.getElementById('bp-link-threshold');
+    const bpLinkWitches = document.getElementById('bp-link-witches');
+
+    let importedPreset = null; // { kind, blueprint, derivedWorldId, derivedRings, record }
+
+    function currentMusicalState() {
+      const curWorld = core.world.id;
+      const curRings = [core.indexOf(0), core.indexOf(1), core.indexOf(2)];
+      const isOverridden = Boolean(
+        importedPreset?.derivedWorldId &&
+        (curWorld !== importedPreset.derivedWorldId || curRings.some((v, i) => v !== importedPreset.derivedRings[i]))
+      );
+      return { worldId: curWorld, rings: curRings, isOverridden };
+    }
+
+    function updatePresetBar() {
+      if (!bpBarEl) return;
+      if (!importedPreset) { bpBarEl.hidden = true; return; }
+      bpBarEl.hidden = false;
+      const cur = currentMusicalState();
+      const hasBp = Boolean(importedPreset.blueprint);
+      if (bpCodeEl) bpCodeEl.textContent = hasBp ? importedPreset.blueprint : `PRESET · ${cur.worldId.toUpperCase()}`;
+      if (bpMetaEl) {
+        bpMetaEl.textContent = hasBp
+          ? `${importedPreset.record?.calculated?.archetype || 'Working'} · ${core.world.name} (${cur.rings.join(',')})`
+          : `${core.world.name} (${cur.rings.join(',')})`;
+      }
+      if (bpPillEl) {
+        if (!hasBp) {
+          bpPillEl.textContent = 'Musical Preset';
+          bpPillEl.className = 'bp-bar-pill';
+        } else if (cur.isOverridden) {
+          bpPillEl.textContent = 'Override';
+          bpPillEl.className = 'bp-bar-pill override';
+        } else {
+          bpPillEl.textContent = 'Derived';
+          bpPillEl.className = 'bp-bar-pill';
+        }
+      }
+      if (bpRestoreBtn) bpRestoreBtn.disabled = !hasBp || !cur.isOverridden;
+      const links = WHE && hasBp
+        ? WHE.buildCrossAppLinks({ blueprint: importedPreset.blueprint, worldId: importedPreset.derivedWorldId, rings: importedPreset.derivedRings })
+        : null;
+      if (links) {
+        if (bpLinkArcane) bpLinkArcane.href = links.arcaneLab;
+        if (bpLinkThreshold) bpLinkThreshold.href = links.thresholdLab;
+        if (bpLinkWitches) bpLinkWitches.href = links.witchesThree;
+      }
+    }
+
+    function applyMusicalCoords(worldId, rings) {
+      const idx = HarmonicWorlds.findIndex((w) => w.id === worldId);
+      if (idx !== -1) core.setWorld(idx);
+      if (Array.isArray(rings) && rings.length === 3) {
+        rings.forEach((step, r) => {
+          const fromAngle = core.angles[r];
+          const toAngle = step * STEP_ANGLE;
+          core.angles[r] = toAngle;
+          core.vel[r] = 0;
+          core.lights[r] = 1;
+          bus.emit('ring:tune', {
+            ring: r, step, freq: core.freq(r), note: core.noteName(r),
+            speed: 0, fromInertia: false, fromGlide: true, fromJump: true,
+            fromAngle, toAngle,
+          });
+        });
+      }
+    }
+
+    function restoreDerivedPreset() {
+      if (!importedPreset?.derivedWorldId || !importedPreset?.derivedRings) return false;
+      applyMusicalCoords(importedPreset.derivedWorldId, importedPreset.derivedRings);
+      core.setStatus(`RESTORED ${importedPreset.blueprint}`, 1800);
+      updatePresetBar();
+      bus.emit('preset:restored', {
+        blueprint: importedPreset.blueprint,
+        worldId: importedPreset.derivedWorldId,
+        rings: [...importedPreset.derivedRings],
+      });
+      return true;
+    }
+
+    function buildShareablePresetHash() {
+      const cur = currentMusicalState();
+      if (WHE) {
+        return WHE.buildCrossAppLinks({
+          blueprint: importedPreset?.blueprint || null,
+          worldId: importedPreset?.derivedWorldId || cur.worldId,
+          rings: importedPreset?.derivedRings || cur.rings,
+          overrideWorldId: cur.isOverridden ? cur.worldId : null,
+          overrideRings: cur.isOverridden ? cur.rings : null,
+        }).composerHash;
+      }
+      return `#world=${cur.worldId}&rings=${cur.rings.join(',')}${importedPreset?.blueprint ? `&bp=${importedPreset.blueprint}` : ''}`;
+    }
+
     function applyPresetFromHash(hashOverride) {
       const raw = String(hashOverride !== undefined ? hashOverride : (window.location?.hash || '')).replace(/^#/, '');
       if (!raw || !raw.includes('=')) return null;
-      let params;
-      try {
-        params = new URLSearchParams(raw);
-      } catch (_) {
+
+      let parsed = null;
+      if (WHE && typeof WHE.parseComposerHash === 'function') {
+        parsed = WHE.parseComposerHash(raw);
+      } else {
+        // Minimal fallback if embedded without whitmore-harmonic-engine.js
+        let params;
+        try { params = new URLSearchParams(raw); } catch (_) { return null; }
+        const w = (params.get('world') || '').trim().toLowerCase();
+        const rp = (params.get('rings') || '').trim();
+        const rings = rp ? rp.split(',').map((v) => Number(v.trim())) : null;
+        if (!w && (!rings || rings.length !== 3)) return null;
+        parsed = {
+          ok: true, kind: 'musical', blueprint: params.get('bp') || null,
+          worldId: w || 'celestial', rings: rings && rings.length === 3 ? rings : [0, 0, 0],
+          derivedWorldId: null, derivedRings: null, isOverridden: false, record: null, warnings: [],
+        };
+      }
+
+      if (!parsed || parsed.kind === 'empty') return null;
+      if (!parsed.ok) {
+        core.setStatus(parsed.error || 'INVALID PRESET', 2400);
+        bus.emit('preset:error', { error: parsed.error || 'Invalid preset', raw });
         return null;
       }
-      const worldParam = (params.get('world') || '').trim().toLowerCase();
-      const ringsParam = (params.get('rings') || '').trim();
-      const bpParam = (params.get('bp') || '').trim();
-      let applied = false;
-      let appliedWorld = core.world.id;
-      let appliedRings = [core.indexOf(0), core.indexOf(1), core.indexOf(2)];
 
-      if (worldParam) {
-        const idx = HarmonicWorlds.findIndex((w) => w.id === worldParam);
-        if (idx !== -1) {
-          core.setWorld(idx);
-          appliedWorld = HarmonicWorlds[idx].id;
-          applied = true;
-        }
-      }
+      importedPreset = {
+        kind: parsed.kind,
+        blueprint: parsed.blueprint || null,
+        derivedWorldId: parsed.derivedWorldId || null,
+        derivedRings: parsed.derivedRings ? [...parsed.derivedRings] : null,
+        record: parsed.record || null,
+      };
+      applyMusicalCoords(parsed.worldId, parsed.rings);
+      updatePresetBar();
 
-      if (ringsParam) {
-        const parts = ringsParam.split(',').map((v) => Number(v.trim()));
-        if (parts.length === 3 && parts.every((v) => Number.isInteger(v) && v >= 0 && v < STEP_COUNT)) {
-          parts.forEach((step, r) => {
-            const fromAngle = core.angles[r];
-            const toAngle = step * STEP_ANGLE;
-            core.angles[r] = toAngle;
-            core.vel[r] = 0;
-            core.lights[r] = 1;
-            bus.emit('ring:tune', {
-              ring: r, step, freq: core.freq(r), note: core.noteName(r),
-              speed: 0, fromInertia: false, fromGlide: true, fromJump: true,
-              fromAngle, toAngle,
-            });
-          });
-          appliedRings = parts;
-          applied = true;
-        }
-      }
-
-      if (!applied) return null;
-      const label = bpParam ? `LOADED ${bpParam.toUpperCase()}` : 'SPELL PRESET LOADED';
+      const label = parsed.blueprint
+        ? (parsed.isOverridden ? `LOADED ${parsed.blueprint} (OVERRIDE)` : `LOADED ${parsed.blueprint}`)
+        : 'MUSICAL PRESET LOADED';
       core.setStatus(label, 2200);
-      bus.emit('preset:loaded', { worldId: appliedWorld, rings: appliedRings, blueprint: bpParam || null });
-      return { worldId: appliedWorld, rings: appliedRings, blueprint: bpParam || null };
+      bus.emit('preset:loaded', {
+        kind: parsed.kind,
+        worldId: parsed.worldId,
+        rings: [...parsed.rings],
+        blueprint: parsed.blueprint || null,
+        derivedWorldId: parsed.derivedWorldId || null,
+        derivedRings: parsed.derivedRings ? [...parsed.derivedRings] : null,
+        isOverridden: Boolean(parsed.isOverridden),
+        warnings: parsed.warnings || [],
+      });
+      return {
+        worldId: parsed.worldId,
+        rings: [...parsed.rings],
+        blueprint: parsed.blueprint || null,
+        kind: parsed.kind,
+        isOverridden: Boolean(parsed.isOverridden),
+        derivedWorldId: parsed.derivedWorldId || null,
+        derivedRings: parsed.derivedRings ? [...parsed.derivedRings] : null,
+      };
     }
+
+    // Track user improvisation / overrides without altering the original blueprint
+    let lastOverrideEmitted = false;
+    bus.on('ring:tune', () => {
+      if (!importedPreset?.blueprint) return;
+      const cur = currentMusicalState();
+      updatePresetBar();
+      if (cur.isOverridden !== lastOverrideEmitted) {
+        lastOverrideEmitted = cur.isOverridden;
+        bus.emit('preset:override', { blueprint: importedPreset.blueprint, ...cur });
+      }
+    });
+    bus.on('world:change', () => {
+      if (!importedPreset?.blueprint) return;
+      const cur = currentMusicalState();
+      updatePresetBar();
+      if (cur.isOverridden !== lastOverrideEmitted) {
+        lastOverrideEmitted = cur.isOverridden;
+        bus.emit('preset:override', { blueprint: importedPreset.blueprint, ...cur });
+      }
+    });
+
+    if (bpRestoreBtn) bpRestoreBtn.onclick = () => restoreDerivedPreset();
+    if (bpCopyBtn) bpCopyBtn.onclick = async () => {
+      const h = buildShareablePresetHash();
+      try { await navigator.clipboard.writeText(h); core.setStatus('PRESET HASH COPIED', 1400); }
+      catch (_) { core.setStatus(h, 2400); }
+    };
 
     applyPresetFromHash();
     window.addEventListener('hashchange', () => applyPresetFromHash());
@@ -2422,6 +2647,8 @@
       ringNames: RING_NAMES,
       bus, core, audio, articulations, worldEnv, resonance, perfMon,
       applyPresetFromHash,
+      restoreDerivedPreset,
+      getPresetState: () => ({ importedPreset, ...currentMusicalState(), shareHash: buildShareablePresetHash() }),
       getActivePointerCount: () => interaction.pointers.size,
       getActiveTimerCount: () => articulations.timers.size,
     };

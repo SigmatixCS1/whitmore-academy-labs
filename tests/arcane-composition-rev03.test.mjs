@@ -2,17 +2,20 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
+const WHE = require(path.join(rootDir, 'whitmore-harmonic-engine.js'));
 const html = fs.readFileSync(path.join(rootDir, 'Whitmore_Arcane_Composition_Lab_Rev03.html'), 'utf8');
 
-// 0. Zero unintended external dependencies (allow official Telegram SDK + local shared navigation only)
+// 0. Zero unintended external dependencies (allow official Telegram SDK + local shared navigation & engine only)
 const extUrls = (html.match(/https?:\/\/[^\s"'`<>]+/g) || []).filter((u) => u !== 'https://telegram.org/js/telegram-web-app.js');
 assert.equal(extUrls.length, 0, `Unexpected external URLs: ${extUrls}`);
 const extTags = (html.match(/<(?:script[^>]+src|link[^>]+href|img[^>]+src)="([^"]+)"/gi) || [])
-  .filter((t) => !t.includes('telegram-web-app.js') && !t.includes('laboratory-navigation.css') && !t.includes('laboratory-navigation.js'));
+  .filter((t) => !t.includes('telegram-web-app.js') && !t.includes('laboratory-navigation.css') && !t.includes('laboratory-navigation.js') && !t.includes('whitmore-harmonic-engine.js'));
 assert.equal(extTags.length, 0, `Unexpected external tags: ${extTags}`);
 
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1];
@@ -63,7 +66,7 @@ const document = {
 
 const rafs = [];
 const ctx = {
-  window: { innerWidth: 1280, innerHeight: 800, devicePixelRatio: 2, addEventListener() {} },
+  window: { innerWidth: 1280, innerHeight: 800, devicePixelRatio: 2, addEventListener() {}, WhitmoreHarmonicEngine: WHE },
   document,
   localStorage: { getItem: () => null, setItem() {} },
   navigator: { clipboard: { lastText: '', async writeText(t) { this.lastText = t; } } },
