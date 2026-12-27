@@ -687,6 +687,8 @@
         this.maxVoices = 64;
         this.stolenCount = 0;
         this.drone = null;
+        this.bed = null;
+        this.bedEnabled = false; // Keep idle silence clean (no constant hum or static hiss)
         this.lifecycleChain = Promise.resolve();
       }
 
@@ -992,10 +994,11 @@
         }
       }
 
-      // Ultra-subtle procedural per-world ambient floor bed (fades out cleanly in Quiet/mute/pause)
+      // Optional per-world ambient floor bed (OFF by default to prevent idle hum/static)
       ensureNoiseBuffer(ac) {
         if (this.noiseBuf) return this.noiseBuf;
         const len = Math.floor(ac.sampleRate * 2);
+        const fade = Math.min(2048, Math.floor(len * 0.1));
         const buf = ac.createBuffer(2, len, ac.sampleRate);
         for (let ch = 0; ch < 2; ch++) {
           const data = buf.getChannelData(ch);
@@ -1004,18 +1007,28 @@
           for (let i = 0; i < len; i++) {
             seed = (seed * 16807) % 2147483647;
             const n = (seed / 1073741824) - 1;
-            lp = lp * 0.92 + n * 0.08;
-            data[i] = lp * 2.2;
+            lp = lp * 0.94 + n * 0.06;
+            data[i] = lp * 1.4;
+          }
+          // Crossfade tail into head so looping has no audible seam click
+          for (let i = 0; i < fade; i++) {
+            const t = i / fade;
+            data[len - fade + i] = data[len - fade + i] * (1 - t) + data[i] * t;
           }
         }
         this.noiseBuf = buf;
         return buf;
       }
 
+      setAmbientEnabled(enabled) {
+        this.bedEnabled = Boolean(enabled);
+        this.updateAmbientBed(this.bedEnabled);
+      }
+
       updateAmbientBed(enabled) {
         if (!this.ac || !this.dryGain) return;
         const ac = this.ac;
-        const wantOn = Boolean(enabled && this.on && !this.paused && !document.hidden);
+        const wantOn = Boolean(this.bedEnabled && enabled && this.on && !this.paused && !document.hidden);
         if (!wantOn) {
           this.stopAmbientBed();
           return;
@@ -1023,6 +1036,8 @@
         const w = this.core.world;
         const amb = w.ambient;
         const now = ac.currentTime;
+        const softNoise = amb.noiseGain * 0.25;
+        const softTone = amb.toneGain * 0.2;
         if (!this.bed) {
           const noise = ac.createBufferSource();
           noise.buffer = this.ensureNoiseBuffer(ac);
@@ -1043,7 +1058,7 @@
           tone.frequency.setValueAtTime(w.root * amb.toneRatio, now);
           tGain.gain.setValueAtTime(0.0001, now);
           lfo.frequency.setValueAtTime(amb.lfoHz, now);
-          lfoAmt.gain.setValueAtTime(amb.noiseGain * 0.45, now);
+          lfoAmt.gain.setValueAtTime(softNoise * 0.35, now);
           bedOut.gain.setValueAtTime(0.0001, now);
           bedOut.gain.setTargetAtTime(1, now, 0.35);
 
@@ -1067,11 +1082,11 @@
         b.filter.type = amb.type;
         b.filter.frequency.setTargetAtTime(amb.freq, now, 0.25);
         b.filter.Q.setTargetAtTime(amb.q, now, 0.25);
-        b.nGain.gain.setTargetAtTime(amb.noiseGain, now, 0.35);
+        b.nGain.gain.setTargetAtTime(softNoise, now, 0.35);
         b.tone.frequency.setTargetAtTime(w.root * amb.toneRatio, now, 0.22);
-        b.tGain.gain.setTargetAtTime(amb.toneGain, now, 0.35);
+        b.tGain.gain.setTargetAtTime(softTone, now, 0.35);
         b.lfo.frequency.setTargetAtTime(amb.lfoHz, now, 0.3);
-        b.lfoAmt.gain.setTargetAtTime(amb.noiseGain * 0.45, now, 0.3);
+        b.lfoAmt.gain.setTargetAtTime(softNoise * 0.35, now, 0.3);
       }
 
       stopAmbientBed() {

@@ -291,16 +291,21 @@ env.els.dial.emit('pointerdown', env.ptr(100, 0, 0));
 env.windowObj.emit('blur');
 assert.deepEqual(cancels, ['pointer_cancel', 'lifecycle']);
 
-// 6. Quiet / Vivid toggle + keyboard 'v' + ambient floor bed
+// 6. Quiet / Vivid toggle + keyboard 'v' + ambient floor bed OFF by default (no idle hum/static)
 assert.equal(api.worldEnv.vivid, true);
-assert.ok(api.audio.bed, 'Ambient floor bed runs when Sound on + Vivid');
+assert.equal(api.audio.bedEnabled, false, 'Ambient floor bed defaults OFF to prevent idle hum/static');
+assert.equal(api.audio.bed, null, 'No continuous ambient bed runs automatically when Sound turns on');
+api.audio.setAmbientEnabled(true);
+assert.ok(api.audio.bed, 'Ambient floor bed runs only when explicitly enabled + Sound on + Vivid');
 env.els.intensity.onclick();
 assert.equal(api.worldEnv.vivid, false);
 assert.equal(env.els.intensity.textContent, 'Quiet');
 assert.equal(api.audio.bed, null, 'Ambient floor bed stops cleanly in Quiet mode');
 env.windowObj.emit('keydown', { key: 'v', preventDefault() {} });
 assert.equal(api.worldEnv.vivid, true);
-assert.ok(api.audio.bed, 'Ambient floor bed restarts cleanly in Vivid mode');
+assert.ok(api.audio.bed, 'Ambient floor bed restarts cleanly in Vivid mode when explicitly enabled');
+api.audio.setAmbientEnabled(false);
+assert.equal(api.audio.bed, null, 'Ambient floor bed turns off cleanly');
 
 // Check jump trails populated on tap-to-jump and portamento glideMs defined per world
 assert.ok(api.resonance.jumpTrails.length > 0, 'Tap-to-jump records luminous jumpTrail arcs');
