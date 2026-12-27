@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const rev10Html = fs.readFileSync(path.join(rootDir, 'Reliqua_The_Composer_Harmonic_Worlds_Rev10.html'), 'utf8');
-const rev09Html = fs.readFileSync(path.join(rootDir, 'Reliqua_The_Composer_Expanded_Harmonics_Rev09.html'), 'utf8');
 
 function extractScript(html) {
   const m = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -347,14 +346,6 @@ function bench(html, triggerFn) {
     domNotesWrites: e.stats.domNotes,
   };
 }
-const r09 = bench(rev09Html, (e) => {
-  e.els.sound.onclick();
-  e.els.dial.emit('pointerdown', e.ptr(1, 0, 0));
-  e.els.dial.emit('pointerup', e.ptr(1, 0, 0));
-  e.els.dial.emit('pointerdown', e.ptr(2, 0, -132));
-  e.els.dial.emit('pointerdown', e.ptr(3, 0, -96));
-  e.els.dial.emit('pointerdown', e.ptr(4, 0, -60));
-});
 const r10 = bench(rev10Html, (e) => {
   e.els.sound.onclick();
   e.els.dial.emit('pointerdown', e.ptr(1, 0, 0));
@@ -364,18 +355,20 @@ const r10 = bench(rev10Html, (e) => {
   e.els.dial.emit('pointerdown', e.ptr(4, 0, -60));
 });
 
-// 10. Platform v0.5.0 integration check (7 apps, Rev 03 Lab, Witches Three Rev 02, Rev 010 Instrument 03, selectors, Telegram SDK)
+// 10. Platform v0.6.0 integration check (6 active apps, merged Threshold & Anomaly Rev 05, Rev 09 removed, selectors, Telegram SDK)
 const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'manifest.json'), 'utf8'));
-assert.equal(manifest.version, '0.5.0', 'Manifest version must be 0.5.0');
-assert.equal(manifest.applications.length, 7, 'Manifest must list 7 applications');
+assert.equal(manifest.version, '0.6.0', 'Manifest version must be 0.6.0');
+assert.equal(manifest.applications.length, 6, 'Manifest must list 6 applications');
 const expectedPaths = manifest.applications.map((a) => a.path);
 assert.ok(expectedPaths.includes('Whitmore_Arcane_Composition_Lab_Rev03.html'), 'Arcane Lab Rev 03 active');
-assert.ok(!expectedPaths.includes('Whitmore_Arcane_Composition_Lab_Rev02.html'), 'Arcane Lab Rev 02 archived');
+assert.ok(expectedPaths.includes('Whitmore_Threshold_Anomaly_Lab_Rev05.html'), 'Merged Threshold & Anomaly Rev 05 active');
 assert.ok(expectedPaths.includes('Whitmore_Witches_Three_Laboratory.html'), 'Witches Three URL preserved');
 assert.ok(expectedPaths.includes('Reliqua_The_Composer_Rev04.html'), 'Rev 004 preserved');
 assert.ok(expectedPaths.includes('Reliqua_The_Composer_Harmonic_Palettes_Rev05.html'), 'Rev 008 preserved');
 assert.ok(expectedPaths.includes('Reliqua_The_Composer_Harmonic_Worlds_Rev10.html'), 'Rev 010 active as Instrument 03');
-assert.ok(!expectedPaths.includes('Reliqua_The_Composer_Expanded_Harmonics_Rev09.html'), 'Rev 009 superseded in active portal');
+assert.ok(!fs.existsSync(path.join(rootDir, 'Reliqua_The_Composer_Expanded_Harmonics_Rev09.html')), 'Rev 009 file removed');
+assert.ok(!fs.existsSync(path.join(rootDir, 'Whitmore_Anomalous_Composition_Rev03.html')), 'Retired Anomalous Rev 03 removed');
+assert.ok(!fs.existsSync(path.join(rootDir, 'Whitmore_Threshold_Lab_Revision_04.html')), 'Retired Threshold Rev 04 removed');
 
 // Verify cross-app hash preset loader works cleanly
 const loadedPreset = api.applyPresetFromHash('#world=enchanted&rings=4,7,5&bp=WA3-387-55-65-70-45-0');
@@ -398,12 +391,12 @@ for (const appPath of expectedPaths) {
   }
 }
 
-console.log('ALL REVISION 010 HARMONIC WORLDS & PLATFORM v0.5.0 TESTS PASSED');
+console.log('ALL REVISION 010 HARMONIC WORLDS & PLATFORM v0.6.0 TESTS PASSED');
 console.log(JSON.stringify({
   zeroExternalDeps: true,
   dualConvolverSwaps: env.convLog.length,
   stolenVoicesIn60sStress: api.audio.stolenCount,
   activeVoicesAfterDecay: api.audio.activeVoices,
   activeTimersAfterRelease: api.articulations.timers.size,
-  activeRender180Frames: { rev09: r09, rev10: r10 },
+  activeRender180Frames: { rev10: r10 },
 }, null, 2));

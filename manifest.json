@@ -2,18 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "Whitmore Academy Laboratories",
   "project": "Reverse Mirror",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "portal": "index.html",
   "applications": [
-    {
-      "id": "anomalous-composition",
-      "category": "Academic Laboratories",
-      "title": "Anomalous Composition",
-      "description": "Restricted-phenomenon composition apparatus for evaluating containment, anomaly risk, and theoretical confidence.",
-      "revision": "03",
-      "revisionLabel": "Revision 03",
-      "path": "Whitmore_Anomalous_Composition_Rev03.html"
-    },
     {
       "id": "arcane-composition",
       "category": "Academic Laboratories",
@@ -24,13 +15,13 @@
       "path": "Whitmore_Arcane_Composition_Lab_Rev03.html"
     },
     {
-      "id": "threshold-construction",
+      "id": "threshold-anomaly-containment",
       "category": "Academic Laboratories",
-      "title": "Threshold Construction Lab",
-      "description": "Spatial-threshold apparatus for configuring destinations, anchors, aperture size, and arcane intensity.",
-      "revision": "04",
-      "revisionLabel": "Revision 04",
-      "path": "Whitmore_Threshold_Lab_Revision_04.html"
+      "title": "Threshold & Anomaly Containment",
+      "description": "Unified spatial-threshold and restricted-anomaly apparatus merging Threshold Lab and Anomalous Composition with Void/Abyss/Threshold escalation, three sculptural preview dials, WA3 blueprint testing, and Containment Dossiers.",
+      "revision": "05",
+      "revisionLabel": "Revision 05 · Merged Apparatus",
+      "path": "Whitmore_Threshold_Anomaly_Lab_Rev05.html"
     },
     {
       "id": "witches-three",

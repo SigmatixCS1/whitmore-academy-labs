@@ -1,0 +1,1494 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0910">
+  <title>Threshold &amp; Anomaly Containment — Rev 05 | Whitmore Academy</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0910;
+      --panel: rgba(20, 17, 25, 0.86);
+      --line: rgba(188, 162, 114, 0.28);
+      --gold: #d4b982;
+      --accent: #b89fe8;
+      --accent-rgb: 184, 159, 232;
+      --text: #eee6d7;
+      --muted: #a99fae;
+      --good: #8fd1a6;
+      --warn: #e5b869;
+      --bad: #e17b74;
+    }
+    body[data-mode="anomaly"] {
+      --accent: #e18b7e;
+      --accent-rgb: 225, 139, 126;
+    }
+    body[data-phenom="void"] {
+      --accent: #c4cad9;
+      --accent-rgb: 196, 202, 217;
+    }
+    body[data-phenom="abyss"] {
+      --accent: #a690f2;
+      --accent-rgb: 166, 144, 242;
+    }
+    body[data-phenom="threshold"] {
+      --accent: #82d9e4;
+      --accent-rgb: 130, 217, 228;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(ellipse at 50% -10%, rgba(124, 96, 168, 0.22), transparent 42rem),
+        linear-gradient(155deg, #110d18 0%, #09080c 60%, #050507 100%);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(40px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .crest {
+      width: 48px;
+      height: 56px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--gold);
+      border-radius: 7px 7px 22px 22px;
+      color: var(--gold);
+      font-size: 19px;
+      letter-spacing: -2px;
+      background: rgba(18, 15, 22, 0.8);
+      box-shadow: inset 0 0 0 3px #141118, inset 0 0 0 4px rgba(180, 152, 98, 0.45);
+      flex: 0 0 auto;
+    }
+    .brand { flex: 1 1 200px; min-width: 0; }
+    .eyebrow {
+      color: var(--gold);
+      font: 10px/1.3 system-ui, sans-serif;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 3px 0 0;
+      font-weight: 400;
+      font-size: clamp(22px, 3.2vw, 34px);
+      line-height: 1.1;
+    }
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid rgba(var(--accent-rgb), 0.48);
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(12, 11, 16, 0.88);
+    }
+    .mode-switch button {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      min-height: 42px;
+      padding: 8px 14px;
+    }
+    .mode-switch button[aria-pressed="true"] {
+      background: rgba(var(--accent-rgb), 0.24);
+      color: #fff;
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+    button, input, select, textarea { font: inherit; }
+    button, select {
+      color: var(--text);
+      background: rgba(26, 22, 32, 0.88);
+      border: 1px solid rgba(188, 162, 114, 0.34);
+      border-radius: 8px;
+      font: 12px/1.2 system-ui, sans-serif;
+      letter-spacing: 0.04em;
+    }
+    button {
+      cursor: pointer;
+      min-height: 42px;
+      padding: 8px 12px;
+      touch-action: manipulation;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+    button:hover { border-color: var(--gold); background: rgba(42, 35, 48, 0.94); }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .primary {
+      background: rgba(var(--accent-rgb), 0.24);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
+      gap: 16px;
+      margin-top: 16px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
+    }
+    .section-title {
+      margin: 0 0 12px;
+      font: 10px/1.2 system-ui, sans-serif;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .field { margin: 0 0 14px; }
+    .field label, .field legend {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 6px;
+      font: 11px/1.3 system-ui, sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #d8ccb8;
+    }
+    fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+    output { color: var(--gold); font-variant-numeric: tabular-nums; }
+    select { width: 100%; padding: 10px; min-height: 42px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; min-height: 30px; }
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .choice-grid button {
+      padding: 8px 6px;
+      min-height: 40px;
+      font-size: 12px;
+    }
+    .choice-grid button[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.24);
+      color: #fff;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 14px;
+    }
+    .actions .primary { grid-column: 1 / -1; }
+    .stage-panel { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+    .stage-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 16px;
+      border-bottom: 1px solid rgba(188, 162, 114, 0.2);
+      background: rgba(13, 11, 17, 0.9);
+      font: 11px/1.3 system-ui, sans-serif;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      flex-wrap: wrap;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 7px;
+      background: var(--accent);
+      vertical-align: middle;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 330px;
+      background: #07060a;
+    }
+    #vessel {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      overscroll-behavior: contain;
+      cursor: grab;
+    }
+    #vessel.grabbing { cursor: grabbing; }
+    .canvas-hint {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 10px;
+      text-align: center;
+      pointer-events: none;
+      font: 10px/1.35 system-ui, sans-serif;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(212, 198, 224, 0.72);
+    }
+    .hud {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      pointer-events: none;
+      font: 10.5px/1.6 system-ui, sans-serif;
+      letter-spacing: 0.08em;
+      color: #bdb3c4;
+      text-transform: uppercase;
+    }
+    .hud strong { color: var(--accent); font-weight: 600; font-size: 12px; }
+    .outcome-bar {
+      padding: 14px 16px;
+      border-top: 1px solid rgba(188, 162, 114, 0.2);
+      background: rgba(14, 12, 19, 0.92);
+    }
+    .outcome-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .outcome-title { font-size: 19px; font-weight: 400; color: #f6eedf; margin: 0; }
+    .pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font: 10px/1.3 system-ui, sans-serif;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border: 1px solid rgba(188, 162, 114, 0.42);
+      color: var(--gold);
+    }
+    .pill.good { border-color: rgba(143, 209, 166, 0.65); color: var(--good); }
+    .pill.warn { border-color: rgba(229, 184, 105, 0.65); color: var(--warn); }
+    .pill.bad { border-color: rgba(225, 123, 116, 0.65); color: var(--bad); }
+    #obs-text { margin: 6px 0 0; font-size: 13.5px; line-height: 1.5; color: #cfc5b8; }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 16px;
+      padding: 14px 16px 16px;
+      border-top: 1px solid rgba(188, 162, 114, 0.14);
+    }
+    .metric-line {
+      display: flex;
+      justify-content: space-between;
+      font: 12px/1.25 system-ui, sans-serif;
+      color: #ddd2c1;
+    }
+    .meter {
+      height: 5px;
+      margin-top: 6px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .meter i { display: block; height: 100%; width: 0%; transition: width 0.2s ease, background-color 0.2s ease; }
+    .bp-panel, .register-panel { margin-top: 16px; }
+    .bp-input {
+      width: 100%;
+      min-height: 58px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(188, 162, 114, 0.3);
+      background: rgba(9, 8, 13, 0.9);
+      color: #ebe2d2;
+      font: 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+      resize: vertical;
+    }
+    .row-actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .row-actions a.action-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 42px;
+      padding: 8px 12px;
+      text-decoration: none;
+      color: var(--text);
+      background: rgba(26, 22, 32, 0.88);
+      border: 1px solid rgba(188, 162, 114, 0.34);
+      border-radius: 8px;
+      font: 12px/1.2 system-ui, sans-serif;
+    }
+    .row-actions a.action-link:hover { border-color: var(--gold); }
+    .bp-status {
+      margin: 8px 0 0;
+      font: 11px/1.4 system-ui, sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      min-height: 15px;
+    }
+    .dossier-pre {
+      margin: 10px 0 0;
+      padding: 11px 13px;
+      max-height: 250px;
+      overflow: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(188, 162, 114, 0.22);
+      background: rgba(6, 5, 10, 0.92);
+      color: #e6dfd1;
+      font: 11.5px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .reg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .reg-head h2 { margin: 0; font-size: 18px; font-weight: 400; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font: 12px/1.35 system-ui, sans-serif; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid rgba(188, 162, 114, 0.16); text-align: left; white-space: nowrap; }
+    th { color: var(--gold); font-weight: 500; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(var(--accent-rgb), 0.08); }
+    #empty { color: var(--muted); font-style: italic; font-size: 13px; margin: 4px 0; }
+    footer {
+      margin-top: 18px;
+      text-align: center;
+      font: 11px/1.5 system-ui, sans-serif;
+      color: var(--muted);
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .stage-panel { grid-row: 1; }
+    }
+    @media (max-width: 480px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+      .canvas-wrap { aspect-ratio: 4 / 3; min-height: 270px; }
+      .actions { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button, .meter i { transition: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="laboratory-navigation.css">
+</head>
+<body data-mode="threshold" data-phenom="threshold">
+  <main>
+    <nav class="lab-navigation" aria-label="Laboratory navigation">
+      <a class="lab-navigation__back" href="index.html">← Back to Laboratory Portal</a>
+      <label class="lab-navigation__selector"><span>Laboratory</span><select data-laboratory-selector aria-label="Choose a laboratory">
+        <option value="Whitmore_Arcane_Composition_Lab_Rev03.html">Arcane Composition Lab · Rev 03</option>
+        <option value="Whitmore_Threshold_Anomaly_Lab_Rev05.html" selected aria-current="page">Threshold &amp; Anomaly · Rev 05 · Current</option>
+        <option value="Whitmore_Witches_Three_Laboratory.html">The Witches Three · Rev 02</option>
+        <option value="Reliqua_The_Composer_Rev04.html">The Composer — Chromatic Resonance · Rev 004</option>
+        <option value="Reliqua_The_Composer_Harmonic_Palettes_Rev05.html">The Composer — Harmonic Palettes · Rev 008</option>
+        <option value="Reliqua_The_Composer_Harmonic_Worlds_Rev10.html">The Composer — Harmonic Worlds · Rev 010</option>
+      </select></label>
+    </nav>
+    <header>
+      <div class="crest" aria-hidden="true">WA</div>
+      <div class="brand">
+        <div class="eyebrow">Whitmore Academy · Spatial Mechanics &amp; Restricted Research</div>
+        <h1>Threshold &amp; Anomaly Containment</h1>
+      </div>
+      <div class="mode-switch" role="group" aria-label="Laboratory mode">
+        <button id="mode-threshold" type="button" aria-pressed="true">Spatial Threshold</button>
+        <button id="mode-anomaly" type="button" aria-pressed="false">Anomaly Study</button>
+      </div>
+    </header>
+
+    <section class="grid">
+      <aside class="panel" aria-label="Threshold and containment controls">
+        <h2 class="section-title"><span id="ctrl-heading">Threshold Configuration</span> <span>Rev 05</span></h2>
+
+        <div id="threshold-controls">
+          <div class="field">
+            <label for="destination">01 · Destination</label>
+            <select id="destination">
+              <option value="0">Adjacent room — 10 meters</option>
+              <option value="1">Academy grounds — 500 meters</option>
+              <option value="2">Philadelphia — Regional</option>
+              <option value="3">Rome — Intercontinental</option>
+              <option value="4">Unknown coordinates — Unresolved</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="anchor">02 · Destination anchor</label>
+            <select id="anchor">
+              <option value="sig">Physical signature</option>
+              <option value="tri">Triangulated sigil</option>
+              <option value="mem">Memory</option>
+              <option value="none">None (unanchored)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="aperture">03 · Aperture size <output id="apertureOut">40%</output></label>
+            <input id="aperture" type="range" min="10" max="100" step="5" value="40">
+          </div>
+        </div>
+
+        <div id="anomaly-controls" hidden>
+          <fieldset class="field">
+            <legend>01 · Restricted phenomenon</legend>
+            <div class="choice-grid" role="group" aria-label="Select anomaly phenomenon">
+              <button type="button" class="phenom-btn" data-phenom="void" aria-pressed="false">Void</button>
+              <button type="button" class="phenom-btn" data-phenom="abyss" aria-pressed="false">Abyss</button>
+              <button type="button" class="phenom-btn" data-phenom="threshold" aria-pressed="true">Threshold</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="field">
+          <label for="arch">Vessel architecture</label>
+          <select id="arch">
+            <option value="0">Six-ring construction — Balanced</option>
+            <option value="1">Triangular seal — Low draw, thin margin</option>
+            <option value="2">Geometric lattice — Wide aperture tolerance</option>
+            <option value="3">Spherical vessel — Max containment</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="intensity">Arcane intensity <output id="intensityOut">50%</output></label>
+          <input id="intensity" type="range" min="5" max="100" step="5" value="50">
+        </div>
+
+        <div class="field">
+          <label for="containment">Containment strength <output id="containmentOut">70%</output></label>
+          <input id="containment" type="range" min="0" max="100" step="5" value="70">
+        </div>
+
+        <div class="actions">
+          <button id="toggle-btn" class="primary" type="button">Establish Threshold</button>
+          <button id="record-btn" type="button">Record Trial</button>
+          <button id="reset-btn" type="button">Reset</button>
+        </div>
+      </aside>
+
+      <section class="panel stage-panel" aria-label="Threshold and anomaly containment vessel">
+        <div class="stage-head">
+          <span><i class="status-dot"></i><span id="stage-status">STANDBY · PREVIEW</span></span>
+          <span id="stage-badge">SPATIAL CONSTRUCTION</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="vessel" aria-label="Animated threshold portal and anomaly containment apparatus"></canvas>
+          <div class="hud">
+            <span id="hud-mode">THRESHOLD / REV 05</span><br>
+            <strong id="hud-main">ADJACENT ROOM</strong><br>
+            <span id="hud-sub">SIX-RING CONSTRUCTION</span>
+          </div>
+          <div class="canvas-hint" id="canvas-hint">Drag outer ring (runes) · middle ring (contour warp) · inner ring (spiral) · visual only</div>
+        </div>
+        <div class="outcome-bar" aria-live="polite">
+          <div class="outcome-top">
+            <h2 class="outcome-title" id="outcome-title">—</h2>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <span class="pill" id="class-pill">—</span>
+              <span class="pill" id="outcome-pill">—</span>
+            </div>
+          </div>
+          <p id="obs-text"></p>
+        </div>
+        <div class="metrics-grid" id="metrics-grid" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <section class="panel bp-panel" aria-label="Cross-app WA3 blueprint testing and containment dossier">
+      <h2 class="section-title">Test a Composed Working (WA3 Blueprint Bridge) <span>Optional Cross-App Input</span></h2>
+      <textarea id="bp-input" class="bp-input" aria-label="Paste WA3 blueprint code, Bot Channel Card, or JSON Spell Data Sheet" placeholder="Paste a WA3-... blueprint code, Bot Channel Card, or whitmore.spell-datasheet.v1 JSON to test how it behaves when opening a threshold or containing an anomaly..."></textarea>
+      <div class="row-actions">
+        <button id="bp-apply" class="primary" type="button">Apply Blueprint</button>
+        <button id="bp-sample" type="button">Load Null Vessel (WA3-387)</button>
+        <button id="bp-clear" type="button">Clear Blueprint</button>
+        <button id="dossier-toggle" type="button">Containment Dossier</button>
+        <button id="copy-card" type="button">Copy Channel Card</button>
+        <button id="copy-prompt" type="button">Copy AI Incident Prompt</button>
+        <a id="link-lab" class="action-link" href="Whitmore_Arcane_Composition_Lab_Rev03.html">Arcane Lab →</a>
+        <a id="link-witches" class="action-link" href="Whitmore_Witches_Three_Laboratory.html">Witches Three →</a>
+        <a id="link-composer" class="action-link" href="Reliqua_The_Composer_Harmonic_Worlds_Rev10.html">Composer →</a>
+      </div>
+      <div id="bp-status" class="bp-status" aria-live="polite">No blueprint applied · Using manual vessel controls</div>
+      <pre id="dossier-pre" class="dossier-pre" hidden tabindex="0"></pre>
+    </section>
+
+    <section class="panel register-panel">
+      <div class="reg-head">
+        <h2>Containment Register <span id="reg-count" style="color:var(--muted);font-size:13px">(0)</span></h2>
+        <div class="row-actions" style="margin:0">
+          <button id="export-btn" type="button">Export JSON</button>
+          <button id="clear-btn" type="button">Clear</button>
+        </div>
+      </div>
+      <p id="empty">No trials recorded yet. Click any saved row to reload it.</p>
+      <div class="table-wrap">
+        <table id="log-table" hidden>
+          <thead>
+            <tr>
+              <th>Mode</th>
+              <th>Target / Phenomenon</th>
+              <th>Architecture</th>
+              <th>Demand</th>
+              <th>Stability</th>
+              <th>Risk</th>
+              <th>Conf.</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      Whitmore Academy · Threshold &amp; Anomaly Containment (Revision 05 — Isolated Merged Prototype replacing redundant Threshold Rev 04 + Anomalous Rev 03 overlap). All metrics are illustrative fictional apparatus readouts, not established quantitative Reliqua canon.
+    </footer>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const TAU = Math.PI * 2;
+    const STORAGE_KEY = 'whitmore-threshold-anomaly-rev05-v1';
+    const SAMPLE_BP = 'WA3-387-55-65-70-45-0'; // Null Vessel
+    const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+    const $ = (id) => document.getElementById(id);
+
+    const DESTINATIONS = [
+      { id: 'room',    name: 'Adjacent room',       dist: 1, label: '10 meters',        scene: 'room',    baseRisk: 4,  confCap: 96 },
+      { id: 'grounds', name: 'Academy grounds',     dist: 2, label: '500 meters',       scene: 'horizon', baseRisk: 10, confCap: 90 },
+      { id: 'philly',  name: 'Philadelphia',        dist: 3, label: 'Regional',         scene: 'city',    baseRisk: 18, confCap: 82 },
+      { id: 'rome',    name: 'Rome',                dist: 5, label: 'Intercontinental', scene: 'city',    baseRisk: 30, confCap: 72 },
+      { id: 'unknown', name: 'Unknown coordinates', dist: 8, label: 'Unresolved',       scene: 'breach',  baseRisk: 52, confCap: 34 },
+    ];
+    const ANCHORS = {
+      sig:  { name: 'Physical signature', demand: 0,  stab: 12, risk: -8,  conf: 8 },
+      tri:  { name: 'Triangulated sigil', demand: 8,  stab: 18, risk: -12, conf: 12 },
+      mem:  { name: 'Memory',             demand: 10, stab: -4, risk: 10,  conf: -10 },
+      none: { name: 'None',               demand: 26, stab: -28, risk: 26, conf: -24 },
+    };
+    const ARCHS = [
+      { name: 'Six-ring construction', shape: 'six', demand: 4,  contain: 6,  apertureTol: 4,  risk: -2 },
+      { name: 'Triangular seal',       shape: 'tri', demand: -8, contain: -8, apertureTol: -6, risk: 8 },
+      { name: 'Geometric lattice',     shape: 'lat', demand: 10, contain: 6,  apertureTol: 14, risk: -4 },
+      { name: 'Spherical vessel',      shape: 'sph', demand: 14, contain: 18, apertureTol: -8, risk: -12 },
+    ];
+    const PHENOMS = {
+      void:      { name: 'Void',      title: 'Void · Nullification Breach', color: '#c4cad9', burden: 28, riskAdd: 24, confCap: 46, desc: 'The center ceases to manifest. Nearby inscriptions extinguish and the containing architecture warps inward toward the absence.' },
+      abyss:     { name: 'Abyss',     title: 'Abyss · Receding Bleed',      color: '#a690f2', burden: 36, riskAdd: 18, confCap: 26, desc: 'Successive layers recede beyond comprehension. Presence is not equivalent to understanding — the opening can appear calm while confidence collapses.' },
+      threshold: { name: 'Threshold', title: 'Threshold · Unstable Rift',   color: '#82d9e4', burden: 18, riskAdd: 12, confCap: 64, desc: 'A boundary operating as an interface. Without a verified anchor, a closed seam remains latent rather than absent.' },
+    };
+
+    // Minimal WA3 blueprint decoder matching Arcane Composition Lab Rev 03
+    const ASPECT_NAMES = ['Fire', 'Water', 'Air', 'Earth', 'Lightning', 'Light', 'Shadow', 'Void'];
+    const BLEND_NAMES = ['Pure', ...ASPECT_NAMES, 'Resonant'];
+    const ARCH_TO_VESSEL = [0, 0, 1, 1, 2, 2, 3, 3, 0, 3];
+    function parseBlueprintInput(raw) {
+      const text = String(raw || '').trim();
+      if (!text) return null;
+      const m = text.match(/WA3-(\d)(\d)(\d)-(\d+)-(\d+)-(\d+)-(\d+)-([0-9a-f])/i);
+      if (!m) return null;
+      const pIdx = +m[1], bIdx = +m[2], aIdx = +m[3];
+      if (pIdx >= ASPECT_NAMES.length || bIdx >= BLEND_NAMES.length || aIdx >= 10) return null;
+      const intensity = clamp(+m[4], 5, 100);
+      const containment = clamp(+m[5], 0, 100);
+      const precision = clamp(+m[6], 10, 100);
+      const scale = clamp(+m[7], 10, 100);
+      const bits = parseInt(m[8], 16);
+      const primary = ASPECT_NAMES[pIdx];
+      const blend = BLEND_NAMES[bIdx];
+      const hasVoid = primary === 'Void' || blend === 'Void';
+      const hasAbyssBias = (primary === 'Shadow' && blend === 'Void') || (primary === 'Void' && blend === 'Shadow');
+      const anchorHint = (primary === 'Earth' || primary === 'Light') ? 'sig' : (bits & 4) ? 'tri' : hasVoid ? 'none' : 'mem';
+      return {
+        code: m[0].toUpperCase(),
+        primary, blend,
+        vesselIdx: ARCH_TO_VESSEL[aIdx] ?? 0,
+        intensity, containment, precision, scale,
+        hasVoid, hasAbyssBias,
+        anchorHint,
+        riskAdj: hasVoid ? 22 : (primary === 'Lightning' || primary === 'Fire') ? 10 : (primary === 'Earth' || primary === 'Light') ? -6 : 0,
+        confAdj: hasVoid ? -16 : (precision - 50) * 0.25,
+      };
+    }
+
+    const state = {
+      mode: 'threshold', // 'threshold' | 'anomaly'
+      phenom: 'threshold',
+      destIdx: 0,
+      anchor: 'sig',
+      aperture: 40,
+      archIdx: 0,
+      intensity: 50,
+      containment: 70,
+      opened: false,
+      activeBp: null,
+      dossierOpen: false,
+      pulseStart: -Infinity,
+    };
+
+    let records = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) records = saved.slice(0, 100);
+    } catch (_) {}
+
+    function evaluate() {
+      const arch = ARCHS[state.archIdx];
+      const bp = state.activeBp;
+      const bpRisk = bp ? bp.riskAdj : 0;
+      const bpConf = bp ? bp.confAdj : 0;
+
+      if (state.mode === 'threshold') {
+        const dest = DESTINATIONS[state.destIdx];
+        const anch = ANCHORS[state.anchor];
+        const demand = Math.round(clamp(dest.dist * 8 + state.aperture * 0.36 + anch.demand + arch.demand));
+        const aperturePenalty = Math.max(0, state.aperture - (58 + arch.apertureTol)) * 0.45;
+        const stability = Math.round(clamp(
+          54 + (state.intensity - demand) * 0.55 + anch.stab + (state.containment - 50) * 0.42 + arch.contain - aperturePenalty - bpRisk * 0.35
+        ));
+        const risk = Math.round(clamp(
+          dest.baseRisk + anch.risk + arch.risk + Math.max(0, state.intensity - 65) * 0.4 + Math.max(0, 55 - state.containment) * 0.5 + state.aperture * 0.16 + bpRisk
+        ));
+        const confidence = Math.round(clamp(
+          Math.min(dest.confCap, 74 + anch.conf + (state.containment - 50) * 0.12 - risk * 0.38 + bpConf)
+        ));
+
+        let escalatedPhenom = null;
+        let outcome = 'Threshold Stable', tone = 'good', cls = 'VERIFIED CROSSING', note = '';
+        if (dest.id === 'unknown' || (bp && bp.hasAbyssBias && state.anchor === 'none')) {
+          escalatedPhenom = (bp && bp.hasVoid) ? (bp.hasAbyssBias ? 'abyss' : 'void') : (risk > 68 ? 'void' : 'abyss');
+          outcome = escalatedPhenom === 'void' ? 'Void Containment Breach' : 'Abyssal Bleed';
+          tone = 'bad';
+          cls = escalatedPhenom === 'void' ? 'VOID ESCALATION' : 'ABYSS ESCALATION';
+          note = escalatedPhenom === 'void'
+            ? 'Unknown coordinates coupled with severe strain open a Void sink. Vance recommends immediate termination and spherical containment.'
+            : 'Destination cannot be verified. The aperture looks deceptively open while Theoretical Confidence collapses — presence is not equivalent to understanding.';
+        } else if (state.anchor === 'none') {
+          escalatedPhenom = 'threshold';
+          outcome = 'Unanchored Drift';
+          tone = 'warn';
+          cls = 'THRESHOLD RIFT';
+          note = 'No destination reference holds the seam. Assign a physical signature or triangulated sigil before attempting transit.';
+        } else if (state.intensity < demand) {
+          outcome = 'Insufficient Potential';
+          tone = 'warn';
+          cls = 'COLLAPSED APERTURE';
+          note = `Intensity (${state.intensity}%) is below estimated crossing demand (${demand}%). Increase intensity or reduce aperture size.`;
+        } else if (risk >= 68 || stability < 38) {
+          escalatedPhenom = bp && bp.hasVoid ? 'void' : 'threshold';
+          outcome = 'Threshold Rift';
+          tone = 'bad';
+          cls = 'CONTAINMENT WARNING';
+          note = 'The passage opens under heavy shear. Raise containment strength or shift to a Spherical vessel before stabilizing.';
+        } else {
+          note = `Spatial connection to ${dest.name} (${dest.label}) coherent under ${arch.name} with ${anch.name} anchor.`;
+        }
+
+        return {
+          mode: 'threshold',
+          targetName: dest.name,
+          targetSub: dest.label,
+          scene: dest.scene,
+          phenom: escalatedPhenom || 'threshold',
+          escalated: Boolean(escalatedPhenom),
+          archName: arch.name,
+          shape: arch.shape,
+          demand, stability, risk, confidence,
+          outcome, tone, cls, note,
+        };
+      } else {
+        const ph = PHENOMS[state.phenom];
+        const demand = Math.round(clamp(30 + ph.burden + arch.demand + (state.phenom === 'void' ? 12 : 0)));
+        const stability = Math.round(clamp(76 - ph.burden * 0.8 + (state.containment - 50) * 0.65 + arch.contain - Math.max(0, state.intensity - 60) * 0.45 - bpRisk * 0.35));
+        const risk = Math.round(clamp(state.intensity * 0.55 + (100 - state.containment) * 0.42 + ph.riskAdd + arch.risk - 14 + bpRisk));
+        const confidence = Math.round(clamp(Math.min(ph.confCap, 68 - ph.burden * 0.7 + (state.containment - 50) * 0.16 - state.intensity * 0.18 + bpConf)));
+
+        let outcome = 'Controlled Anomaly Study', tone = 'good', cls = 'CONTAINED';
+        if (risk >= 72 || stability < 32) {
+          outcome = state.phenom === 'void' ? 'Void Containment Breach' : state.phenom === 'abyss' ? 'Abyssal Bleed' : 'Threshold Rift';
+          tone = 'bad';
+          cls = 'BREACH RISK';
+        } else if (risk >= 48 || stability < 58) {
+          outcome = 'Unstable Response';
+          tone = 'warn';
+          cls = 'ELEVATED SHEAR';
+        }
+        return {
+          mode: 'anomaly',
+          targetName: ph.name,
+          targetSub: ph.title,
+          scene: 'breach',
+          phenom: state.phenom,
+          escalated: true,
+          archName: arch.name,
+          shape: arch.shape,
+          demand, stability, risk, confidence,
+          outcome, tone, cls,
+          note: ph.desc,
+        };
+      }
+    }
+
+    function buildDossier(ev = evaluate()) {
+      const bpPart = state.activeBp ? `${state.activeBp.code} (${state.activeBp.primary} + ${state.activeBp.blend})` : 'None (manual settings)';
+      const json = {
+        schema: 'whitmore.containment-dossier.v1',
+        apparatus: 'Threshold & Anomaly Containment',
+        revision: '05',
+        exportedAt: new Date().toISOString(),
+        mode: ev.mode,
+        target: ev.targetName,
+        phenomenon: ev.escalated ? ev.phenom : 'none',
+        architecture: ev.archName,
+        anchor: state.mode === 'threshold' ? ANCHORS[state.anchor].name : 'N/A (study containment)',
+        blueprint: bpPart,
+        controls: {
+          intensity: state.intensity,
+          containment: state.containment,
+          aperture: state.mode === 'threshold' ? state.aperture : null,
+        },
+        readouts: {
+          energyDemand: ev.demand,
+          stability: ev.stability,
+          anomalyRisk: ev.risk,
+          theoreticalConfidence: ev.confidence,
+        },
+        outcome: ev.outcome,
+        note: ev.note,
+        disclaimer: 'Illustrative fictional apparatus readout, not established quantitative Reliqua canon.',
+      };
+      const card = [
+        `WHITMORE ACADEMY · CONTAINMENT DOSSIER [REV 05]`,
+        `Mode: ${ev.mode.toUpperCase()} · Target: ${ev.targetName}`,
+        `Outcome: ${ev.outcome} (${ev.cls})`,
+        `Vessel: ${ev.archName} | Anchor: ${json.anchor}`,
+        `Blueprint: ${bpPart}`,
+        `Controls: Intensity ${state.intensity}% | Containment ${state.containment}%${state.mode === 'threshold' ? ` | Aperture ${state.aperture}%` : ''}`,
+        `Readouts: Demand ${ev.demand}% | Stability ${ev.stability}% | Anomaly Risk ${ev.risk}% | Confidence ${ev.confidence}%`,
+        `Assessment: ${ev.note}`,
+        `Note: Illustrative experimental readout, not Reliqua canon.`,
+      ].join('\n');
+      const prompt = [
+        `You are logging an experimental containment incident at Whitmore Academy (Reliqua universe).`,
+        `Treat all values below as illustrative experimental readouts — do NOT establish new canon.`,
+        ``,
+        `Write a brief incident & field-effect summary explaining:`,
+        `1. What observers see and sense around the vessel (${ev.targetName} / ${ev.outcome}).`,
+        `2. Why Theoretical Confidence is ${ev.confidence}% (remember: presence is not equivalent to understanding).`,
+        `3. One containment adjustment or safety protocol before repeating this trial.`,
+        ``,
+        JSON.stringify(json, null, 2),
+      ].join('\n');
+      return { json, card, prompt };
+    }
+
+    function renderMetrics(ev) {
+      const items = [
+        { label: 'Energy Requirement', value: ev.demand, color: ev.demand > state.intensity ? 'var(--warn)' : 'var(--gold)' },
+        { label: 'Connection / Containment Stability', value: ev.stability, color: ev.stability >= 65 ? 'var(--good)' : ev.stability >= 38 ? 'var(--warn)' : 'var(--bad)' },
+        { label: 'Estimated Anomaly Risk', value: ev.risk, color: ev.risk <= 35 ? 'var(--good)' : ev.risk <= 65 ? 'var(--warn)' : 'var(--bad)' },
+        { label: 'Theoretical Confidence', value: ev.confidence, color: ev.confidence >= 65 ? 'var(--good)' : ev.confidence >= 40 ? 'var(--warn)' : 'var(--bad)' },
+      ];
+      const grid = $('metrics-grid');
+      grid.replaceChildren();
+      for (const it of items) {
+        const div = document.createElement('div');
+        div.innerHTML = `<div class="metric-line"><span>${it.label}</span><output>${it.value}%</output></div><div class="meter"><i style="width:${it.value}%;background:${it.color}"></i></div>`;
+        grid.appendChild(div);
+      }
+    }
+
+    function syncUI() {
+      const ev = evaluate();
+      document.body.setAttribute('data-mode', state.mode);
+      document.body.setAttribute('data-phenom', ev.escalated ? ev.phenom : 'threshold');
+      $('mode-threshold').setAttribute('aria-pressed', String(state.mode === 'threshold'));
+      $('mode-anomaly').setAttribute('aria-pressed', String(state.mode === 'anomaly'));
+      $('threshold-controls').hidden = state.mode !== 'threshold';
+      $('anomaly-controls').hidden = state.mode !== 'anomaly';
+      $('ctrl-heading').textContent = state.mode === 'threshold' ? 'Threshold Configuration' : 'Restricted Study Controls';
+      document.querySelectorAll('.phenom-btn').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.phenom === state.phenom));
+      });
+      $('destination').value = String(state.destIdx);
+      $('anchor').value = state.anchor;
+      $('aperture').value = String(state.aperture);
+      $('apertureOut').textContent = `${state.aperture}%`;
+      $('arch').value = String(state.archIdx);
+      $('intensity').value = String(state.intensity);
+      $('intensityOut').textContent = `${state.intensity}%`;
+      $('containment').value = String(state.containment);
+      $('containmentOut').textContent = `${state.containment}%`;
+      $('toggle-btn').textContent = state.mode === 'threshold'
+        ? (state.opened ? 'Close Threshold' : 'Establish Threshold')
+        : (state.opened ? 'End Study Pulse' : 'Conduct Study Pulse');
+      $('stage-status').textContent = state.opened ? `ACTIVE · ${ev.outcome.toUpperCase()}` : 'STANDBY · PREVIEW';
+      $('stage-badge').textContent = ev.escalated ? `RESTRICTED · ${ev.phenom.toUpperCase()}` : 'SPATIAL CONSTRUCTION';
+      $('hud-mode').textContent = state.mode === 'threshold' ? 'THRESHOLD / REV 05' : 'ANOMALY STUDY / REV 05';
+      $('hud-main').textContent = ev.targetName.toUpperCase();
+      $('hud-sub').textContent = ev.archName.toUpperCase();
+      $('outcome-title').textContent = (state.opened ? 'Active: ' : 'Projected: ') + ev.outcome;
+      $('class-pill').textContent = ev.cls;
+      $('outcome-pill').textContent = state.opened ? 'LIVE' : 'PREVIEW';
+      $('outcome-pill').className = `pill ${ev.tone}`;
+      $('obs-text').textContent = ev.note;
+      renderMetrics(ev);
+      if (state.activeBp) {
+        $('link-lab').href = `Whitmore_Arcane_Composition_Lab_Rev03.html#bp=${state.activeBp.code}`;
+        $('link-witches').href = `Whitmore_Witches_Three_Laboratory.html#bp=${state.activeBp.code}`;
+        $('link-composer').href = `Reliqua_The_Composer_Harmonic_Worlds_Rev10.html#bp=${state.activeBp.code}`;
+      }
+      if (state.dossierOpen) {
+        $('dossier-pre').textContent = buildDossier(ev).card;
+      }
+    }
+
+    function persist() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (_) {} }
+    function renderRegister() {
+      $('reg-count').textContent = `(${records.length})`;
+      $('empty').hidden = records.length > 0;
+      $('log-table').hidden = records.length === 0;
+      const body = $('log-body');
+      body.replaceChildren();
+      records.forEach((r) => {
+        const tr = document.createElement('tr');
+        for (const v of [r.mode, r.target, r.arch, `${r.demand}%`, `${r.stability}%`, `${r.risk}%`, `${r.confidence}%`, r.outcome]) {
+          const td = document.createElement('td');
+          td.textContent = v;
+          tr.appendChild(td);
+        }
+        tr.onclick = () => {
+          state.mode = r.modeRaw || 'threshold';
+          state.phenom = r.phenom || 'threshold';
+          state.destIdx = r.destIdx ?? 0;
+          state.anchor = r.anchorKey || 'sig';
+          state.aperture = r.aperture ?? 40;
+          state.archIdx = r.archIdx ?? 0;
+          state.intensity = r.intensity ?? 50;
+          state.containment = r.containment ?? 70;
+          state.opened = false;
+          syncUI();
+        };
+        body.appendChild(tr);
+      });
+    }
+
+    function applyBlueprint(raw) {
+      const bp = parseBlueprintInput(raw);
+      if (!bp) {
+        $('bp-status').textContent = 'UNRECOGNIZED INPUT — PASTE A WA3-... CODE, CHANNEL CARD, OR DATASHEET JSON';
+        return null;
+      }
+      state.activeBp = bp;
+      state.archIdx = bp.vesselIdx;
+      state.intensity = bp.intensity;
+      state.containment = bp.containment;
+      state.aperture = clamp(bp.scale, 10, 100);
+      if (state.mode === 'threshold') {
+        state.anchor = bp.anchorHint;
+        if (bp.hasVoid) state.destIdx = 4; // Void-laced workings escalate straight to unresolved/anomaly check!
+      } else {
+        state.phenom = bp.hasAbyssBias ? 'abyss' : bp.hasVoid ? 'void' : 'threshold';
+      }
+      state.opened = true;
+      state.pulseStart = performance.now();
+      $('bp-status').textContent = `APPLIED ${bp.code} · ${bp.primary} + ${bp.blend}${bp.hasVoid ? ' · VOID ESCALATION WARNING' : ''}`;
+      syncUI();
+      return bp;
+    }
+
+    // UI Bindings
+    $('mode-threshold').onclick = () => { state.mode = 'threshold'; state.opened = false; syncUI(); };
+    $('mode-anomaly').onclick = () => { state.mode = 'anomaly'; state.opened = false; syncUI(); };
+    document.querySelectorAll('.phenom-btn').forEach((b) => {
+      b.onclick = () => { state.phenom = b.dataset.phenom; state.opened = false; syncUI(); };
+    });
+    $('destination').oninput = () => { state.destIdx = +$('destination').value; state.opened = false; syncUI(); };
+    $('anchor').oninput = () => { state.anchor = $('anchor').value; state.opened = false; syncUI(); };
+    $('aperture').oninput = () => { state.aperture = +$('aperture').value; state.opened = false; syncUI(); };
+    $('arch').oninput = () => { state.archIdx = +$('arch').value; syncUI(); };
+    $('intensity').oninput = () => { state.intensity = +$('intensity').value; syncUI(); };
+    $('containment').oninput = () => { state.containment = +$('containment').value; syncUI(); };
+    $('toggle-btn').onclick = () => {
+      state.opened = !state.opened;
+      if (state.opened) state.pulseStart = performance.now();
+      // Reset also re-centers sculptural preview dials
+      sculpt.angles = [0, 0, 0];
+      sculpt.vel = [0, 0, 0];
+      sculpt.warp = [0, 0, 0];
+      sculpt.glow = [0, 0, 0];
+      syncUI();
+    };
+    $('reset-btn').onclick = () => {
+      state.mode = 'threshold'; state.phenom = 'threshold'; state.destIdx = 0; state.anchor = 'sig';
+      state.aperture = 40; state.archIdx = 0; state.intensity = 50; state.containment = 70;
+      state.opened = false; state.activeBp = null;
+      $('bp-input').value = '';
+      $('bp-status').textContent = 'No blueprint applied · Using manual vessel controls';
+      // Reset also re-centers sculptural preview dials
+      sculpt.angles = [0, 0, 0];
+      sculpt.vel = [0, 0, 0];
+      sculpt.warp = [0, 0, 0];
+      sculpt.glow = [0, 0, 0];
+      syncUI();
+    };
+    $('record-btn').onclick = () => {
+      const ev = evaluate();
+      records.unshift({
+        time: new Date().toISOString(),
+        mode: ev.mode === 'threshold' ? 'Threshold' : 'Anomaly',
+        modeRaw: ev.mode,
+        phenom: state.phenom,
+        destIdx: state.destIdx,
+        anchorKey: state.anchor,
+        aperture: state.aperture,
+        archIdx: state.archIdx,
+        intensity: state.intensity,
+        containment: state.containment,
+        target: ev.targetName,
+        arch: ev.archName,
+        demand: ev.demand,
+        stability: ev.stability,
+        risk: ev.risk,
+        confidence: ev.confidence,
+        outcome: ev.outcome,
+        blueprint: state.activeBp?.code || null,
+      });
+      records = records.slice(0, 100);
+      persist();
+      renderRegister();
+    };
+    $('bp-apply').onclick = () => applyBlueprint($('bp-input').value);
+    $('bp-sample').onclick = () => { $('bp-input').value = SAMPLE_BP; applyBlueprint(SAMPLE_BP); };
+    $('bp-clear').onclick = () => {
+      state.activeBp = null;
+      $('bp-input').value = '';
+      $('bp-status').textContent = 'Blueprint cleared · Using manual vessel controls';
+      // Reset also re-centers sculptural preview dials
+      sculpt.angles = [0, 0, 0];
+      sculpt.vel = [0, 0, 0];
+      sculpt.warp = [0, 0, 0];
+      sculpt.glow = [0, 0, 0];
+      syncUI();
+    };
+    $('dossier-toggle').onclick = () => {
+      state.dossierOpen = !state.dossierOpen;
+      $('dossier-pre').hidden = !state.dossierOpen;
+      if (state.dossierOpen) $('dossier-pre').textContent = buildDossier().card;
+    };
+    async function copyText(text, label) {
+      try { await navigator.clipboard.writeText(text); $('bp-status').textContent = label; }
+      catch (_) { $('bp-status').textContent = 'CLIPBOARD UNAVAILABLE — OPEN CONTAINMENT DOSSIER TO COPY'; }
+    }
+    $('copy-card').onclick = () => copyText(buildDossier().card, 'CONTAINMENT CHANNEL CARD COPIED');
+    $('copy-prompt').onclick = () => copyText(buildDossier().prompt, 'AI INCIDENT PROMPT COPIED');
+    $('export-btn').onclick = () => {
+      const d = buildDossier();
+      const blob = new Blob([JSON.stringify({ schema: 'whitmore.containment-register.v1', current: d.json, trials: records }, null, 2)], { type: 'application/json' });
+      const u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = 'Whitmore_Threshold_Anomaly_Rev05_Register.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
+    };
+    $('clear-btn').onclick = () => {
+      if (records.length && confirm('Clear all recorded containment trials?')) {
+        records = []; persist(); renderRegister();
+      }
+    };
+
+    // High-DPI zero-shadowBlur Canvas Renderer + 3 Purely Visual Sculptural Dials
+    // Outer dial (0): orbits & lights up the 24 purple runes
+    // Middle dial (1): twists & sculpts distortion along the outer vessel line
+    // Inner dial (2): winds & reverses the internal spiral/eddy inside the preview
+    // Note: These dials NEVER alter evaluate() metrics or readings below.
+    const canvas = $('vessel'), ctx = canvas.getContext('2d');
+    const reduced = matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+    const rand = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    const sculpt = {
+      angles: [0, 0, 0], // cumulative radians (can spin CW or CCW freely)
+      vel: [0, 0, 0],    // rad/sec inertia
+      warp: [0, 0, 0],   // directional energy/amplitude boost from stirring
+      glow: [0, 0, 0],   // active highlight fade (0..1)
+      pointers: new Map(),
+      lastNow: performance.now(),
+    };
+    const DIAL_RADII = [1.31, 1.00, 0.60]; // multipliers of s
+    const DIAL_COLORS = ['#b98fff', '#d4b982', '#9be2ff'];
+
+    let vw = 640, vh = 400, dpr = 1, rafId = 0, paused = false;
+
+    function pickDialRing(clientX, clientY) {
+      const b = canvas.getBoundingClientRect();
+      const s = Math.min(vw, vh) * 0.34;
+      const dx = clientX - b.left - vw / 2;
+      const dy = clientY - b.top - vh * 0.51;
+      const r = Math.hypot(dx, dy);
+      if (r < s * 0.2 || r > s * 1.56) return null;
+      const ratio = r / s;
+      let ring = 2;
+      if (ratio >= 1.15) ring = 0;
+      else if (ratio >= 0.78) ring = 1;
+      return { ring, angle: Math.atan2(dy, dx), ratio };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const hit = pickDialRing(e.clientX, e.clientY);
+      if (!hit) return;
+      for (const ex of sculpt.pointers.values()) if (ex.ring === hit.ring) return;
+      const now = performance.now();
+      sculpt.pointers.set(e.pointerId, { ring: hit.ring, a: hit.angle, samples: [{ a: hit.angle, t: now }] });
+      sculpt.vel[hit.ring] = 0;
+      sculpt.glow[hit.ring] = 1;
+      canvas.classList?.add('grabbing');
+      try { canvas.setPointerCapture?.(e.pointerId); } catch (_) {}
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const entry = sculpt.pointers.get(e.pointerId);
+      if (!entry) return;
+      const b = canvas.getBoundingClientRect();
+      const a = Math.atan2(e.clientY - b.top - vh * 0.51, e.clientX - b.left - vw / 2);
+      const d = ((a - entry.a + Math.PI * 3) % TAU) - Math.PI;
+      const now = performance.now();
+      sculpt.angles[entry.ring] += d;
+      // Preserve signed spin direction for contour distortion & spiral winding
+      const dirSign = d >= 0 ? 1 : -1;
+      sculpt.warp[entry.ring] = Math.max(-1.6, Math.min(1.6, sculpt.warp[entry.ring] + d * 0.85));
+      sculpt.glow[entry.ring] = 1;
+      entry.a = a;
+      entry.samples.push({ a, t: now });
+      while (entry.samples.length > 4 && now - entry.samples[0].t > 90) entry.samples.shift();
+      const first = entry.samples[0];
+      const dtSec = Math.max(0.012, (now - first.t) / 1000);
+      const span = ((a - first.a + Math.PI * 3) % TAU) - Math.PI;
+      sculpt.vel[entry.ring] = Math.max(-8, Math.min(8, span / dtSec)) || dirSign * 0.2;
+    });
+    const endDialPointer = (e, cancel = false) => {
+      const entry = sculpt.pointers.get(e.pointerId);
+      if (!entry) return;
+      if (cancel) sculpt.vel[entry.ring] = 0;
+      else if (performance.now() - entry.samples[entry.samples.length - 1].t > 95) sculpt.vel[entry.ring] = 0;
+      sculpt.pointers.delete(e.pointerId);
+      if (sculpt.pointers.size === 0) canvas.classList?.remove('grabbing');
+    };
+    canvas.addEventListener('pointerup', (e) => endDialPointer(e, false));
+    canvas.addEventListener('pointercancel', (e) => endDialPointer(e, true));
+    canvas.addEventListener('lostpointercapture', (e) => endDialPointer(e, true));
+
+    function stepSculpt(dt) {
+      const active = [false, false, false];
+      for (const entry of sculpt.pointers.values()) active[entry.ring] = true;
+      for (let i = 0; i < 3; i++) {
+        if (!active[i]) {
+          sculpt.angles[i] += sculpt.vel[i] * dt;
+          sculpt.warp[i] = Math.max(-1.6, Math.min(1.6, sculpt.warp[i] + sculpt.vel[i] * dt * 0.22));
+          sculpt.vel[i] *= Math.exp(-3.2 * dt);
+          if (Math.abs(sculpt.vel[i]) < 0.02) sculpt.vel[i] = 0;
+          sculpt.glow[i] *= Math.exp(-1.8 * dt);
+        } else {
+          sculpt.glow[i] = 1;
+        }
+        // Keep slight sculpted shape, relax extreme surge gently
+        if (!active[i] && Math.abs(sculpt.warp[i]) > 0.65) {
+          sculpt.warp[i] *= Math.exp(-0.45 * dt);
+        }
+      }
+    }
+
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      const nw = Math.max(1, r.width), nh = Math.max(1, r.height);
+      const ndpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pxW = Math.round(nw * ndpr), pxH = Math.round(nh * ndpr);
+      if (canvas.width !== pxW || canvas.height !== pxH) {
+        vw = nw; vh = nh; dpr = ndpr;
+        canvas.width = pxW; canvas.height = pxH;
+        if (!paused && rafId && typeof draw === 'function') {
+          cancelAnimationFrame(rafId);
+          draw(performance.now());
+        }
+      }
+    }
+    if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(canvas);
+    resize();
+
+    function drawPoly(n, r, rot) {
+      ctx.beginPath();
+      for (let k = 0; k <= n; k++) {
+        const a = rot + (k * TAU) / n;
+        k ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.stroke();
+    }
+
+    function draw(now) {
+      if (paused) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - sculpt.lastNow) / 1000));
+      sculpt.lastNow = now;
+      stepSculpt(dt);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, vw, vh);
+      const t = reduced ? 0 : now / 1000;
+      const ev = evaluate();
+      const s = Math.min(vw, vh) * 0.34;
+      const iNorm = state.intensity / 100, cNorm = state.containment / 100;
+      const pulseAge = Math.max(0, 1 - (now - state.pulseStart) / 2200);
+      const blast = pulseAge > 0 && !reduced ? Math.sin((1 - pulseAge) * Math.PI) : 0;
+
+      const runeSpin = sculpt.angles[0];
+      const runeGlow = sculpt.glow[0];
+      const contourSpin = sculpt.angles[1];
+      const contourWarp = sculpt.warp[1];
+      const contourGlow = sculpt.glow[1];
+      const spiralSpin = sculpt.angles[2];
+      const spiralTwist = sculpt.warp[2];
+      const spiralGlow = sculpt.glow[2];
+
+      const accent = ev.escalated
+        ? (ev.phenom === 'void' ? '#c4cad9' : ev.phenom === 'abyss' ? '#a690f2' : '#82d9e4')
+        : (ev.tone === 'bad' ? '#e17b74' : '#b89fe8');
+
+      ctx.save();
+      ctx.translate(vw / 2, vh * 0.51);
+
+      // Ambient radial bed
+      const bg = ctx.createRadialGradient(0, 0, 10, 0, 0, s * 1.9);
+      bg.addColorStop(0, ev.phenom === 'abyss' && ev.escalated ? 'rgba(62, 42, 118, 0.36)' : 'rgba(42, 34, 58, 0.28)');
+      bg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(0, 0, s * 1.9, 0, TAU); ctx.fill();
+
+      // Calibration outer rings & 24 purple runes (driven directly by Outer Dial!)
+      ctx.strokeStyle = `rgba(185, 143, 255, ${0.22 + cNorm * 0.2 + runeGlow * 0.32})`;
+      ctx.lineWidth = 1 + runeGlow * 0.9;
+      ctx.beginPath(); ctx.arc(0, 0, s * 1.38, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = `rgba(196, 168, 110, ${0.24 + cNorm * 0.2})`;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 7]);
+      ctx.beginPath(); ctx.arc(0, 0, s * 1.24, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      const glyphs = ['ᚠ','ᚱ','ᚹ','ᛃ','ᛇ','ᛉ','ᛟ','ᛞ','ᛒ','ᛗ','ᛚ','ᚷ'];
+      const handleA0 = runeSpin - Math.PI / 2;
+      ctx.font = `${Math.max(10, s * 0.1)}px Georgia`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let k = 0; k < 24; k++) {
+        const a = (k * TAU) / 24 + t * 0.02 + runeSpin;
+        const distA = Math.abs((((a - handleA0) + Math.PI * 3) % TAU) - Math.PI);
+        const lit = Math.max(0, 1 - distA / 0.85) * (0.35 + runeGlow * 0.65);
+        const hidden = ev.escalated && ev.phenom === 'void' && lit < 0.2 && Math.sin(t * 1.4 + k) <= -0.05;
+        ctx.fillStyle = lit > 0.12 ? `rgba(216, 178, 255, ${0.55 + lit * 0.45})` : accent;
+        ctx.globalAlpha = hidden ? 0.06 : Math.min(1, 0.24 + cNorm * 0.34 + lit * 0.68);
+        ctx.save();
+        ctx.translate(Math.cos(a) * s * 1.18, Math.sin(a) * s * 1.18);
+        ctx.rotate(a + Math.PI / 2);
+        if (lit > 0.25) {
+          ctx.fillStyle = `rgba(185, 143, 255, ${lit * 0.26})`;
+          ctx.beginPath(); ctx.arc(0, 0, s * 0.085, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#f1dcff';
+        }
+        ctx.fillText(glyphs[k % glyphs.length], 0, 0);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+
+      // Sculpted Outer Vessel Contour (twisted & wave-distorted by Middle Dial!)
+      const warp = (ev.escalated && ev.phenom === 'void' ? (1 - cNorm) * 0.2 + iNorm * 0.08 : 0) + Math.abs(contourWarp) * 0.11;
+      const warpDir = contourWarp >= 0 ? 1 : -1;
+      const warpPhase = contourSpin * 2 * warpDir;
+      ctx.save();
+      ctx.rotate(t * 0.06 + contourSpin * 0.55);
+      ctx.strokeStyle = contourGlow > 0.15 ? '#f0d8a0' : accent;
+      ctx.globalAlpha = 0.36 + cNorm * 0.28 + contourGlow * 0.25;
+      ctx.lineWidth = 1.2 + contourGlow * 0.8;
+
+      const drawSculptedPoly = (sides, baseR, rot) => {
+        ctx.beginPath();
+        const segs = sides * 12;
+        for (let m = 0; m <= segs; m++) {
+          const u = m / segs;
+          const edgeIdx = Math.floor(u * sides);
+          const edgeT = u * sides - edgeIdx;
+          const a0 = rot + (edgeIdx * TAU) / sides;
+          const a1 = rot + ((edgeIdx + 1) * TAU) / sides;
+          const bx = Math.cos(a0) * baseR * (1 - edgeT) + Math.cos(a1) * baseR * edgeT;
+          const by = Math.sin(a0) * baseR * (1 - edgeT) + Math.sin(a1) * baseR * edgeT;
+          const ang = Math.atan2(by, bx);
+          const dist = Math.hypot(bx, by) * (1 + warp * Math.sin(ang * 3 + warpPhase + t * 0.8));
+          const px = Math.cos(ang) * dist, py = Math.sin(ang) * dist;
+          m === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      };
+
+      if (ev.shape === 'tri') {
+        drawSculptedPoly(3, s * 1.02, -Math.PI / 2);
+        drawSculptedPoly(3, s * 1.02, Math.PI / 2);
+      } else if (ev.shape === 'lat') {
+        drawSculptedPoly(4, s * 1.06, Math.PI / 4);
+        drawSculptedPoly(4, s * 1.06, 0);
+      } else if (ev.shape === 'sph') {
+        for (let k = 0; k < 4; k++) {
+          ctx.beginPath();
+          for (let a = 0; a <= TAU + 0.1; a += 0.12) {
+            const mod = 1 + warp * Math.sin(a * 3 + warpPhase + k);
+            const px = Math.cos(a) * s * 1.04 * mod;
+            const py = Math.sin(a) * s * (0.36 + k * 0.14) * mod;
+            const rot = (k * Math.PI) / 4;
+            const xx = px * Math.cos(rot) - py * Math.sin(rot);
+            const yy = px * Math.sin(rot) + py * Math.cos(rot);
+            a === 0 ? ctx.moveTo(xx, yy) : ctx.lineTo(xx, yy);
+          }
+          ctx.stroke();
+        }
+      } else {
+        for (let k = 0; k < 6; k++) {
+          const rad = s * (0.86 + k * 0.045);
+          ctx.beginPath();
+          for (let a = 0; a <= TAU + 0.08; a += 0.12) {
+            const rr = rad * (1 + warp * Math.sin(a * 3 + warpPhase + t + k));
+            const px = Math.cos(a) * rr, py = Math.sin(a) * rr * (0.52 + k * 0.06);
+            const rot = (k * Math.PI) / 6;
+            const xx = px * Math.cos(rot) - py * Math.sin(rot);
+            const yy = px * Math.sin(rot) + py * Math.cos(rot);
+            a === 0 ? ctx.moveTo(xx, yy) : ctx.lineTo(xx, yy);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1;
+
+      // Sculpted outer aura line (shows middle dial distortion unmistakably on ALL architectures!)
+      if (Math.abs(contourWarp) > 0.04) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(212, 185, 130, ${0.22 + contourGlow * 0.45})`;
+        ctx.lineWidth = 1.2 + contourGlow * 0.8;
+        ctx.beginPath();
+        for (let a = 0; a <= TAU + 0.08; a += 0.09) {
+          const rr = s * (1.0 + contourWarp * 0.12 * Math.sin(a * 4 - contourSpin * 2));
+          a === 0 ? ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Central core: spatial portal OR escalated/studied Void/Abyss/Threshold + Inner Dial Spiral!
+      const R = s * (0.56 + 0.34 * (state.mode === 'threshold' ? state.aperture / 100 : iNorm));
+      const drawInnerSpiral = (col, alpha, arms = 3) => {
+        const turns = 2.6 + Math.abs(spiralTwist) * 2.2;
+        const dir = spiralTwist >= 0 ? 1 : -1;
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 1.15 + spiralGlow * 0.85;
+        for (let j = 0; j < arms; j++) {
+          ctx.beginPath();
+          for (let m = 0; m <= 52; m++) {
+            const u = m / 52;
+            const ang = u * Math.PI * turns * dir + t * 0.42 + spiralSpin + (j * TAU) / arms;
+            const rr = R * 0.92 * u;
+            m === 0 ? ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr) : ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      if (ev.escalated && ev.phenom === 'void') {
+        ctx.fillStyle = '#010102';
+        ctx.beginPath(); ctx.arc(0, 0, R * 0.72 * (1 + blast * 0.1), 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#c4cad9'; ctx.lineWidth = 1.6;
+        for (let k = 0; k < 3; k++) {
+          ctx.globalAlpha = 0.45 + iNorm * 0.35;
+          ctx.beginPath(); ctx.arc(0, 0, R * (0.76 + k * 0.1), t * 0.16 + spiralSpin + k * 2, t * 0.16 + spiralSpin + k * 2 + 1.5); ctx.stroke();
+        }
+        ctx.globalAlpha = 0.55; ctx.lineWidth = 1;
+        for (let k = 0; k < 34; k++) {
+          const a = rand(k + 200) * TAU + spiralSpin * 0.85;
+          const f = ((t * (0.1 + iNorm * 0.16) + rand(k + 99)) % 1 + 1) % 1;
+          const rr = R * (1.42 - f * 0.76);
+          const swirl = spiralTwist * 0.25 * (1 - f);
+          ctx.beginPath(); ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          ctx.lineTo(Math.cos(a + swirl) * (rr - 8), Math.sin(a + swirl) * (rr - 8)); ctx.stroke();
+        }
+        drawInnerSpiral('#c4cad9', 0.14 + spiralGlow * 0.48 + Math.min(0.25, Math.abs(spiralTwist) * 0.18), 3);
+      } else if (ev.escalated && ev.phenom === 'abyss') {
+        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, R);
+        g.addColorStop(0, '#020106'); g.addColorStop(0.55, '#190f3d'); g.addColorStop(1, 'rgba(52, 30, 96, 0.08)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
+        for (let k = 0; k < 14; k++) {
+          const ph = ((k / 14 + t * 0.16 * (0.6 + iNorm)) % 1 + 1) % 1;
+          ctx.strokeStyle = k % 2 ? '#a690f2' : '#6550a8';
+          ctx.globalAlpha = (1 - ph) * (0.32 + 0.5 * iNorm);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.ellipse(Math.sin(ph * 6 + t + spiralSpin) * R * 0.1, Math.cos(ph * 4 + t + spiralSpin) * R * 0.06, R * (1 - ph) + 1, R * (1 - ph) * 0.68 + 1, t * 0.22 + spiralSpin * 0.6 + k * 0.2, 0, TAU); ctx.stroke();
+        }
+        drawInnerSpiral('#c4b2ff', 0.52 + spiralGlow * 0.38, 3);
+      } else if (ev.escalated && ev.phenom === 'threshold') {
+        const open = clamp(0.14 + iNorm * 0.52 + blast * 0.25, 0.1, 1);
+        ctx.save();
+        ctx.beginPath(); ctx.ellipse(0, 0, R * 0.64, R * 0.92, 0, 0, TAU); ctx.clip();
+        ctx.fillStyle = '#05080f'; ctx.fillRect(-R, -R, R * 2, R * 2);
+        const sg = ctx.createLinearGradient(-R * 0.6, 0, R * 0.6, 0);
+        sg.addColorStop(0, '#143347'); sg.addColorStop(0.5, '#d2f2fa'); sg.addColorStop(1, '#143347');
+        ctx.fillStyle = sg; ctx.globalAlpha = 0.85;
+        ctx.fillRect(-R * 0.56 * open, -R, R * 1.12 * open, R * 2);
+        ctx.strokeStyle = '#e8fbff'; ctx.globalAlpha = 0.5;
+        for (let k = 0; k < 10; k++) {
+          const yy = R * (((k / 10 + t * 0.14) % 1) * 2 - 1);
+          ctx.beginPath(); ctx.moveTo(-R * 0.54 * open, yy); ctx.lineTo(R * 0.54 * open, yy * 0.92); ctx.stroke();
+        }
+        drawInnerSpiral('#b9f3ff', 0.2 + spiralGlow * 0.5, 2);
+        ctx.restore();
+        ctx.strokeStyle = '#82d9e4'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, R * 0.66, R * 0.94, 0, 0, TAU); ctx.stroke();
+      } else {
+        // Stable spatial portal aperture with subtle destination vista + sculptural inner spiral!
+        const rx = R * 0.68, ry = R * 0.92;
+        ctx.save();
+        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.clip();
+        const inner = ctx.createRadialGradient(0, 0, 4, 0, 0, ry);
+        inner.addColorStop(0, '#07060d'); inner.addColorStop(1, '#1e1630');
+        ctx.fillStyle = inner; ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+        if (state.opened && ev.tone === 'good') {
+          if (ev.scene === 'room') {
+            ctx.fillStyle = '#5c4f41'; ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+            ctx.fillStyle = '#3b332d'; ctx.fillRect(-rx, ry * 0.25, rx * 2, ry);
+            ctx.strokeStyle = '#b9a27b'; ctx.lineWidth = 1.2;
+            for (const xOff of [-0.55, -0.18, 0.18, 0.55]) {
+              ctx.strokeRect(rx * xOff - 8, -ry * 0.52, 16, ry * 0.72);
+            }
+          } else {
+            ctx.fillStyle = '#5c6f85'; ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+            ctx.fillStyle = '#324250';
+            ctx.beginPath(); ctx.moveTo(-rx, ry * 0.3); ctx.lineTo(-rx * 0.35, -ry * 0.18);
+            ctx.lineTo(0, ry * 0.12); ctx.lineTo(rx * 0.42, -ry * 0.25); ctx.lineTo(rx, ry * 0.32); ctx.lineTo(rx, ry); ctx.lineTo(-rx, ry); ctx.fill();
+            ctx.fillStyle = '#475c4b'; ctx.fillRect(-rx, ry * 0.36, rx * 2, ry);
+          }
+        }
+        drawInnerSpiral('#c8b6ff', 0.22 + spiralGlow * 0.52 + Math.min(0.24, Math.abs(spiralTwist) * 0.16), 3);
+        ctx.restore();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = state.opened ? 2.2 : 1.4;
+        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.stroke();
+        if (state.opened && ev.tone === 'good') {
+          ctx.globalAlpha = 0.35 + Math.sin(t * 2.5) * 0.12;
+          ctx.beginPath(); ctx.ellipse(0, 0, rx + 7, ry + 7, 0, 0, TAU); ctx.stroke();
+        }
+      }
+
+      // Draw the three sculptural dial tracks & tactile handles (Composer-style!)
+      for (let i = 0; i < 3; i++) {
+        const rr = s * DIAL_RADII[i];
+        const a = sculpt.angles[i] - Math.PI / 2;
+        const hx = Math.cos(a) * rr, hy = Math.sin(a) * rr;
+        const col = DIAL_COLORS[i];
+        const gl = sculpt.glow[i];
+
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = 0.14 + gl * 0.32;
+        ctx.lineWidth = 1 + gl * 0.8;
+        ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.stroke();
+
+        // Subtle luminous drag arc behind handle
+        if (gl > 0.08 || Math.abs(sculpt.vel[i]) > 0.12) {
+          const arcSpan = Math.max(0.25, Math.min(1.4, Math.abs(sculpt.vel[i]) * 0.25 + gl * 0.45));
+          const dir = (sculpt.vel[i] || sculpt.warp[i] || 1) >= 0 ? -1 : 1;
+          ctx.globalAlpha = 0.25 + gl * 0.45;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(0, 0, rr, a, a + arcSpan * dir, dir < 0); ctx.stroke();
+        }
+
+        // Tactile handle orb
+        const hr = 5.5 + gl * 2.2;
+        ctx.globalAlpha = 0.24 + gl * 0.24;
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(hx, hy, hr * 2.0, 0, TAU); ctx.fill();
+        ctx.globalAlpha = 0.88 + gl * 0.12;
+        ctx.beginPath(); ctx.arc(hx, hy, hr, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath(); ctx.arc(hx, hy, hr * 0.36, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+
+      // Pulse wave on open / blueprint apply
+      if (blast > 0) {
+        ctx.globalAlpha = blast * 0.72;
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, 0, s * (0.55 + (1 - pulseAge) * 0.88), 0, TAU); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      rafId = requestAnimationFrame(draw);
+    }
+
+    function setPaused(next) {
+      if (paused === next) return;
+      paused = next;
+      if (paused) cancelAnimationFrame(rafId);
+      else rafId = requestAnimationFrame(draw);
+    }
+    document.addEventListener('visibilitychange', () => setPaused(document.hidden));
+
+    function applyIncomingHash() {
+      const h = String(window.location?.hash || '').replace(/^#/, '');
+      const m = h.match(/(?:^|&)bp=(WA3-\d{3}-\d+-\d+-\d+-\d+-[0-9a-f])/i);
+      if (m) { $('bp-input').value = m[1].toUpperCase(); applyBlueprint(m[1]); return true; }
+      return false;
+    }
+
+    syncUI();
+    renderRegister();
+    applyIncomingHash();
+    window.addEventListener('hashchange', applyIncomingHash);
+    window.__THRESHOLD_ANOMALY_REV05__ = {
+      version: '05',
+      state,
+      sculpt,
+      evaluate,
+      buildDossier,
+      parseBlueprintInput,
+      applyBlueprint,
+      applyIncomingHash,
+      getRecordCount: () => records.length,
+    };
+    rafId = requestAnimationFrame(draw);
+  })();
+  </script>
+  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+  <script src="laboratory-navigation.js" defer></script>
+</body>
+</html>
