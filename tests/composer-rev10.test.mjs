@@ -364,9 +364,10 @@ const r10 = bench(rev10Html, (e) => {
   e.els.dial.emit('pointerdown', e.ptr(4, 0, -60));
 });
 
-// 10. Platform v0.6.0 integration check (6 active apps, merged Threshold & Anomaly Rev 05, Rev 09 removed, selectors, Telegram SDK)
+// 10. Platform v0.7.0 integration check (6 active apps, shared whitmore-harmonic-engine.js, Rev 09 removed, selectors, Telegram SDK)
 const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'manifest.json'), 'utf8'));
-assert.equal(manifest.version, '0.6.0', 'Manifest version must be 0.6.0');
+assert.equal(manifest.version, '0.7.0', 'Manifest version must be 0.7.0');
+assert.equal(manifest.sharedEngine, 'whitmore-harmonic-engine.js', 'Manifest references shared harmonic engine');
 assert.equal(manifest.applications.length, 6, 'Manifest must list 6 applications');
 const expectedPaths = manifest.applications.map((a) => a.path);
 assert.ok(expectedPaths.includes('Whitmore_Arcane_Composition_Lab_Rev03.html'), 'Arcane Lab Rev 03 active');
@@ -416,7 +417,7 @@ for (const appPath of expectedPaths) {
   }
 }
 
-console.log('ALL REVISION 010 HARMONIC WORLDS & PLATFORM v0.6.0 TESTS PASSED');
+console.log('ALL REVISION 010 HARMONIC WORLDS & PLATFORM v0.7.0 TESTS PASSED');
 console.log(JSON.stringify({
   zeroExternalDeps: true,
   dualConvolverSwaps: env.convLog.length,

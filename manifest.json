@@ -2,8 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "Whitmore Academy Laboratories",
   "project": "Reverse Mirror",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "portal": "index.html",
+  "sharedEngine": "whitmore-harmonic-engine.js",
+  "protocolDoc": "UNIFIED_HARMONIC_PROTOCOL.md",
+  "translationVersion": "1.0.0",
   "applications": [
     {
       "id": "arcane-composition",
